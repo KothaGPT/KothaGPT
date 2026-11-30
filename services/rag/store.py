@@ -14,6 +14,7 @@ class StoredChunk:
     chunk: Chunk
     vector: list[float]
 
+
 class VectorStore:
     def __init__(self, collection: str = "kothagpt", dim: int = 256, url: str | None = None):
         self.collection = collection
@@ -24,13 +25,16 @@ class VectorStore:
         # Lazy Qdrant client if available
         try:
             from qdrant_client import QdrantClient  # type: ignore
+
             self._client = QdrantClient(url=self.url)
             # ensure collection exists (tolerant)
             try:
                 self._client.get_collection(collection)
             except Exception:  # noqa: BLE001 — collection may not exist yet
                 try:
-                    self._client.create_collection(collection, vectors_config={"size": dim, "distance": "Cosine"})
+                    self._client.create_collection(
+                        collection, vectors_config={"size": dim, "distance": "Cosine"}
+                    )
                 except Exception:  # noqa: BLE001, S110
                     pass
         except Exception:  # noqa: BLE001 — Qdrant unavailable; use in-memory fallback
@@ -39,13 +43,14 @@ class VectorStore:
     def _embed(self, text: str) -> list[float]:
         # dependency-light hash embedding (same as MockBackend) for CI without model
         import hashlib
+
         vec = []
         for i in range(self.dim):
             digest = hashlib.sha256(f"{i}:{text}".encode()).digest()
             val = int.from_bytes(digest[:8], "big") / (2**64) * 2 - 1
             vec.append(val)
-        norm = math.sqrt(sum(v*v for v in vec)) or 1.0
-        return [round(v/norm, 6) for v in vec]
+        norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+        return [round(v / norm, 6) for v in vec]
 
     def _stable_id(self, chunk_id: str) -> int:
         import hashlib
@@ -61,13 +66,31 @@ class VectorStore:
             v = self._embed(c.content)
             sc = StoredChunk(c, v)
             by_id[c.chunk_id] = sc
-            vecs.append((c.chunk_id, v, {"chunk_id": c.chunk_id, "document_id": c.document_id, "source": c.source, "content": c.content, "index": c.index, "section": c.section or "", "start": c.start, "end": c.end}))
+            vecs.append(
+                (
+                    c.chunk_id,
+                    v,
+                    {
+                        "chunk_id": c.chunk_id,
+                        "document_id": c.document_id,
+                        "source": c.source,
+                        "content": c.content,
+                        "index": c.index,
+                        "section": c.section or "",
+                        "start": c.start,
+                        "end": c.end,
+                    },
+                )
+            )
         self._mem = list(by_id.values())
         if self._client:
             try:
                 from qdrant_client.models import PointStruct
 
-                points = [PointStruct(id=self._stable_id(cid), vector=vec, payload=pay) for cid, vec, pay in vecs]
+                points = [
+                    PointStruct(id=self._stable_id(cid), vector=vec, payload=pay)
+                    for cid, vec, pay in vecs
+                ]
                 self._client.upsert(collection_name=self.collection, points=points)
             except Exception:  # noqa: BLE001, S110
                 pass
@@ -82,7 +105,9 @@ class VectorStore:
         results.sort(key=lambda x: -x[1])
         if self._client and len(results) < top_k:
             try:
-                hits = self._client.search(collection_name=self.collection, query_vector=qvec, limit=top_k)
+                hits = self._client.search(
+                    collection_name=self.collection, query_vector=qvec, limit=top_k
+                )
                 seen = {r[0].chunk_id for r in results}
                 for h in hits:
                     payload = h.payload or {}

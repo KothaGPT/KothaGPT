@@ -10,6 +10,7 @@ _PII_PATTERNS = {
     "ssn": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
 }
 
+
 def detect_pii(text: str) -> dict[str, list[str]]:
     hits: dict[str, list[str]] = {}
     for kind, rx in _PII_PATTERNS.items():
@@ -17,6 +18,7 @@ def detect_pii(text: str) -> dict[str, list[str]]:
         if found:
             hits[kind] = found
     return hits
+
 
 def mask_pii(text: str, policy: str = "mask") -> str:
     if policy == "drop" and detect_pii(text):

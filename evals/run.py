@@ -43,6 +43,7 @@ _SUITE_DIR = Path(__file__).parent / "suites"
 _RESULTS_DIR = Path(__file__).parent / "results"
 _DATA_DIR = Path(__file__).parent.parent / "data/benchmarks/bangla/v1"
 
+
 # Task -> callable(prediction, reference) -> dict[str, float]
 def _normalize_sft_answer(text: str) -> str:
     return " ".join((text or "").strip().lower().split())
@@ -440,9 +441,7 @@ def _load_instances(task: str, data_dir: Path, split: str) -> list[dict[str, Any
     return records
 
 
-def _score(
-    prediction: str, record: dict[str, Any], task: str | None = None
-) -> dict[str, float]:
+def _score(prediction: str, record: dict[str, Any], task: str | None = None) -> dict[str, float]:
     task = task or record["task"]
     scorer = _SCORERS[task]
     reference = record.get("reference", record.get("output", ""))

@@ -21,9 +21,15 @@ router = APIRouter(prefix="/v1/models", tags=["models"])
 # Tiered models (nano/small/medium/large) are registered with artifact_path and
 # content-addressable digests; research (moe) models are registered but not
 # surfaced here.
-_AVAILABLE_FAMILIES = ["kothagpt-nano", "kothagpt-small", "kothagpt-medium",
-                       "kothagpt-large", "kothagpt", "kothagpt-embed",
-                       "kothagpt-rerank"]
+_AVAILABLE_FAMILIES = [
+    "kothagpt-nano",
+    "kothagpt-small",
+    "kothagpt-medium",
+    "kothagpt-large",
+    "kothagpt",
+    "kothagpt-embed",
+    "kothagpt-rerank",
+]
 
 
 @router.get("", response_model=ModelList)

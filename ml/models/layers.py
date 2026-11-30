@@ -10,7 +10,7 @@ from ml.models.config import ModelConfig
 
 def rotate_half(x: torch.Tensor) -> torch.Tensor:
     x1 = x[..., : x.shape[-1] // 2]
-    x2 = x[..., x.shape[-1] // 2:]
+    x2 = x[..., x.shape[-1] // 2 :]
     return torch.cat((-x2, x1), dim=-1)
 
 
@@ -104,7 +104,7 @@ class Attention(nn.Module):
         self.config = config
         self.num_heads = config.num_heads
         self.head_dim = config.hidden_size // config.num_heads
-        self.scale = self.head_dim ** -0.5
+        self.scale = self.head_dim**-0.5
 
         self.q_proj = nn.Linear(config.hidden_size, config.hidden_size)
         self.k_proj = nn.Linear(config.hidden_size, config.hidden_size)
@@ -182,9 +182,7 @@ class KothaGPT(nn.Module):
         self.gradient_checkpointing = gradient_checkpointing
 
         self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
-        self.layers = nn.ModuleList(
-            [TransformerBlock(config) for _ in range(config.num_layers)]
-        )
+        self.layers = nn.ModuleList([TransformerBlock(config) for _ in range(config.num_layers)])
         self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
 
@@ -250,9 +248,7 @@ class KothaGPT(nn.Module):
     def num_parameters(self, non_embedding: bool = False) -> int:
         if non_embedding:
             return sum(
-                p.numel()
-                for name, p in self.named_parameters()
-                if "embed_tokens" not in name
+                p.numel() for name, p in self.named_parameters() if "embed_tokens" not in name
             )
         return sum(p.numel() for p in self.parameters())
 

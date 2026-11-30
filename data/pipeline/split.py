@@ -17,6 +17,7 @@ __all__ = [
     "split_set",
 ]
 
+
 def split_key(text: str) -> int:
     """Deterministic 32-bit bucket derived from the text content."""
     return int.from_bytes(sha256(text.encode("utf-8")).digest()[:4], "big")
@@ -130,7 +131,9 @@ def split_records(
             offset += counts[name]
 
     unique_count = len(assignments)
-    split_counts = {name: sum(value == name for value in assignments.values()) for name, _ in ratios}
+    split_counts = {
+        name: sum(value == name for value in assignments.values()) for name, _ in ratios
+    }
     minimum_sizes = {"validation": 2, "test": len(ratios)}
     for name, minimum_size in minimum_sizes.items():
         if name not in split_counts or unique_count < minimum_size or split_counts[name]:

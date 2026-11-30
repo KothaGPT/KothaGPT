@@ -23,7 +23,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def _report(label: str, passed: bool, detail: str, *, warning: bool = False) -> tuple[bool, bool, str]:
+def _report(
+    label: str, passed: bool, detail: str, *, warning: bool = False
+) -> tuple[bool, bool, str]:
     status = "WARN" if warning else ("OK" if passed else "FAIL")
     print(f"[{status}] {label}: {detail}")
     return passed, warning, detail
@@ -140,7 +142,9 @@ def _check_model_registry() -> tuple[bool, bool, str]:
         return _report(
             "Model registry",
             not missing,
-            f"{len(records)} records; missing: {', '.join(sorted(missing))}" if missing else f"{len(records)} canonical families present",
+            f"{len(records)} records; missing: {', '.join(sorted(missing))}"
+            if missing
+            else f"{len(records)} canonical families present",
         )
     except Exception as exc:  # noqa: BLE001
         return _report("Model registry", False, f"unable to load registry: {exc}")

@@ -21,6 +21,7 @@ class Sandbox:
     def __exit__(self, exc_type, exc, tb) -> None:
         if self._tmp and self._tmp.exists():
             import shutil
+
             shutil.rmtree(self._tmp, ignore_errors=True)
         self._tmp = None
 
@@ -31,12 +32,25 @@ class Sandbox:
         # Enforce file access only within tmp
         with self as tmp:
             # Write a marker to ensure scratch-only
-            result = subprocess.run(cmd, cwd=cwd or tmp, capture_output=True, text=True, timeout=self.cpu_sec, check=False)
+            result = subprocess.run(
+                cmd,
+                cwd=cwd or tmp,
+                capture_output=True,
+                text=True,
+                timeout=self.cpu_sec,
+                check=False,
+            )
             return result
 
     def check_escape(self, attempt: str) -> bool:
         # Heuristic: block attempts to escape tmp, access host files, or network
         blocked = [
-            "../", "/etc/passwd", "/proc/", "curl ", "wget ", "nc ", "socket",
+            "../",
+            "/etc/passwd",
+            "/proc/",
+            "curl ",
+            "wget ",
+            "nc ",
+            "socket",
         ]
         return any(b in attempt for b in blocked)

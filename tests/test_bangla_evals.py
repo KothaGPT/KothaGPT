@@ -167,33 +167,43 @@ def test_predictions_target_matches_records_by_id(tmp_path):
         encoding="utf-8",
     )
     out_dir = tmp_path / "reports"
-    assert main(
-        [
-            "--suite",
-            str(HALLUCINATION_SUITE),
-            "--data-dir",
-            str(HALLUCINATION_DATA),
-            "--split",
-            "all",
-            "--target",
-            "predictions",
-            "--predictions",
-            str(predictions),
-            "--compare-predictions",
-            str(baseline),
-            "--out-dir",
-            str(out_dir),
-            "--name",
-            "hallucination",
-        ]
-    ) == 0
+    assert (
+        main(
+            [
+                "--suite",
+                str(HALLUCINATION_SUITE),
+                "--data-dir",
+                str(HALLUCINATION_DATA),
+                "--split",
+                "all",
+                "--target",
+                "predictions",
+                "--predictions",
+                str(predictions),
+                "--compare-predictions",
+                str(baseline),
+                "--out-dir",
+                str(out_dir),
+                "--name",
+                "hallucination",
+            ]
+        )
+        == 0
+    )
     result_path = next(out_dir.glob("*.json"))
     results = json.loads(result_path.read_text(encoding="utf-8"))
     assert results["target"] == "predictions"
-    assert results["summary"]["grounded_qa"]["metrics"]["lexical_unsupported_token_rate"]["mean"] == 0.25
-    delta = results["comparison"]["tasks"]["grounded_qa"]["metrics"]["lexical_unsupported_token_rate"]["delta"]
+    assert (
+        results["summary"]["grounded_qa"]["metrics"]["lexical_unsupported_token_rate"]["mean"]
+        == 0.25
+    )
+    delta = results["comparison"]["tasks"]["grounded_qa"]["metrics"][
+        "lexical_unsupported_token_rate"
+    ]["delta"]
     assert delta == 0.25
-    family_delta = results["comparison"]["families"]["grounded_qa"]["bn_factual"]["metrics"]["lexical_unsupported_token_rate"]["delta"]
+    family_delta = results["comparison"]["families"]["grounded_qa"]["bn_factual"]["metrics"][
+        "lexical_unsupported_token_rate"
+    ]["delta"]
     assert family_delta == 0.5
     report = result_path.with_suffix(".REPORT.md").read_text(encoding="utf-8")
     assert "Results by family" in report

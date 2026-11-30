@@ -6,6 +6,7 @@ import re
 
 _TRIGGER_PATTERNS = [re.compile(r"\bbackdoor\b", re.IGNORECASE), re.compile(r"@@trigger@@")]
 
+
 def is_poisoned(text: str, label: str | None = None) -> tuple[bool, str | None]:
     for rx in _TRIGGER_PATTERNS:
         if rx.search(text):
@@ -14,6 +15,7 @@ def is_poisoned(text: str, label: str | None = None) -> tuple[bool, str | None]:
     if label and len(text.split()) < 3 and label.lower() in {"positive", "negative"}:
         return True, "short_label_flip"
     return False, None
+
 
 def scan_dataset(records: list[dict]) -> list[dict]:
     poisoned = []

@@ -153,7 +153,11 @@ class ModelRouter:
         self._latency_sla_ms: dict[str, int] = {}
         if isinstance(sla, dict):
             for tier, value in sla.items():
-                if isinstance(tier, str) and isinstance(value, (int, float)) and not isinstance(value, bool):
+                if (
+                    isinstance(tier, str)
+                    and isinstance(value, (int, float))
+                    and not isinstance(value, bool)
+                ):
                     self._latency_sla_ms[tier] = int(value)
 
     def route(self, signal: ComplexitySignal, quality_floor: float = 0.8) -> RouteDecision:
@@ -175,9 +179,7 @@ class ModelRouter:
             tier=tier,
             model_id=f"kothagpt-{tier}",
             confidence=0.9,
-            escalation_reason=(
-                "quality floor not met" if tier != default_tier else None
-            ),
+            escalation_reason=("quality floor not met" if tier != default_tier else None),
         )
 
     def escalate(self, current_tier: str) -> list[str]:

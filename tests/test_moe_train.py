@@ -44,5 +44,7 @@ def test_moe_trainer_lower_lr_for_moe_params():
     trainer = MoETrainer(block, MoETrainingConfig())
     # The optimizer must have at least one param group for MoE params with the
     # lower learning rate.
-    moe_groups = [g for g in trainer.optimizer.param_groups if g["lr"] < trainer.config.learning_rate]
+    moe_groups = [
+        g for g in trainer.optimizer.param_groups if g["lr"] < trainer.config.learning_rate
+    ]
     assert moe_groups, "MoE params should get a lower learning rate"

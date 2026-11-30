@@ -64,9 +64,7 @@ class LicenseAllowlist:
         # Version-insensitive matching: "odc-by-1.0" satisfies "odc-by".
         base = _VERSION_RE.sub("", normalized).rstrip("-")
         return (
-            normalized in self.allowed
-            or bool(base) and base in self.allowed
-            or "*" in self.allowed
+            normalized in self.allowed or bool(base) and base in self.allowed or "*" in self.allowed
         )
 
 
@@ -177,9 +175,7 @@ class DatasetRegistry:
             "sources": [s.as_dict() for s in self._sources.values()],
             "allowlist": sorted(self._allowlist.allowed),
         }
-        out.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return out
 
     def register(self, source: DatasetSource) -> DatasetSource:
@@ -244,9 +240,7 @@ def load_manifest(path: str | Path) -> list[ManifestEntry]:
             raise TypeError(f"{p}: entry #{index} is not an object")
         missing = [k for k in _MANIFEST_REQUIRED if k not in raw or not raw[k]]
         if missing:
-            raise ValueError(
-                f"{p}: entry #{index} missing required fields: {missing}"
-            )
+            raise ValueError(f"{p}: entry #{index} missing required fields: {missing}")
         entry = ManifestEntry(
             name=str(raw["name"]),
             url=str(raw["url"]),

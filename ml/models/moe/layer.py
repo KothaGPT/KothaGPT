@@ -60,9 +60,7 @@ class SparseMoELayer(nn.Module):
 
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
         if hidden_states.ndim < 2 or hidden_states.shape[-1] != self.hidden_size:
-            raise ValueError(
-                f"expected hidden states with final dimension {self.hidden_size}"
-            )
+            raise ValueError(f"expected hidden states with final dimension {self.hidden_size}")
         original_shape = hidden_states.shape
         tokens = hidden_states.reshape(-1, self.hidden_size)
         expert_indices, routing_weights = self.router.route(hidden_states)

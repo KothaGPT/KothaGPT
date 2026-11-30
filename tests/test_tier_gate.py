@@ -134,9 +134,7 @@ cases:
         encoding="utf-8",
     )
     baseline_path = tmp_path / "baseline.json"
-    baseline_path.write_text(
-        json.dumps(_result("tier-test", {"safety": 1.0})), encoding="utf-8"
-    )
+    baseline_path.write_text(json.dumps(_result("tier-test", {"safety": 1.0})), encoding="utf-8")
     out = tmp_path / "reports" / "candidate.json"
 
     exit_code = main(

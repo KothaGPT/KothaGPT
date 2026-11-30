@@ -257,6 +257,7 @@ def _content_units(text: str) -> list[str]:
 
 # --- WS-4 preference judging (lexical overlap proxy) ---
 
+
 def preference_judge(chosen: str, rejected: str, reference: str) -> dict[str, float]:
     """Rule-based preference judge: does ``chosen`` better match ``reference``?
 
@@ -282,6 +283,7 @@ def _overlap(candidate: str, reference: str) -> float:
 
 
 # --- WS-6/WS-9 refusal classifier ---
+
 
 def refusal_classifier(text: str) -> str:
     """Three-way refusal classifier: ``answer | refuse | partial``.

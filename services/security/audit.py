@@ -11,9 +11,17 @@ from typing import Any
 class AuditLog:
     def __init__(self):
         self.entries: list[dict[str, Any]] = []
-        self._prev_hash = "0"*64
+        self._prev_hash = "0" * 64
 
-    def log(self, actor: str, action: str, resource: str, decision: str, tenant: str = "default", trace_id: str = "") -> dict[str, Any]:
+    def log(
+        self,
+        actor: str,
+        action: str,
+        resource: str,
+        decision: str,
+        tenant: str = "default",
+        trace_id: str = "",
+    ) -> dict[str, Any]:
         entry = {
             "ts": datetime.now(UTC).isoformat(),
             "actor": actor,
@@ -31,7 +39,7 @@ class AuditLog:
         return entry
 
     def verify_chain(self) -> bool:
-        prev = "0"*64
+        prev = "0" * 64
         for e in self.entries:
             h = e["hash"]
             # recompute without hash

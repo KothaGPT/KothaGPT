@@ -171,8 +171,7 @@ def test_stratified_test_split_ratios_and_reproducibility():
         for i in range(1000)
     ]
     records += [
-        {"text": f"domain document {i}", "url": "https://example.org/page"}
-        for i in range(1000)
+        {"text": f"domain document {i}", "url": "https://example.org/page"} for i in range(1000)
     ]
 
     result = split.split_records(records, validation_ratio=0.1, test_ratio=0.05)
@@ -186,9 +185,7 @@ def test_stratified_test_split_ratios_and_reproducibility():
     for source in ("common", "rare"):
         source_splits = {r["split"] for r in result if r.get("source") == source}
         assert source_splits == {"train", "validation", "test"}
-    domain_splits = {
-        r["split"] for r in result if r.get("url") == "https://example.org/page"
-    }
+    domain_splits = {r["split"] for r in result if r.get("url") == "https://example.org/page"}
     assert domain_splits == {"train", "validation", "test"}
 
 

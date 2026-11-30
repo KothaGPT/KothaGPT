@@ -35,4 +35,3 @@ def test_engine_uses_registry_loader_when_no_checkpoint_is_given():
 def test_loader_rejects_unsupported_quant_mode():
     with pytest.raises(ValueError, match="unsupported quant mode"):
         load_model("kothagpt", quant="fp16")
-

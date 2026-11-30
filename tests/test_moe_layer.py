@@ -43,9 +43,7 @@ def test_sparse_moe_forward_routes_experts_and_backpropagates_auxiliary_loss():
     expert_gradients = [expert.gate_proj.weight.grad for expert in layer.experts]
     assert any(gradient is not None for gradient in expert_gradients)
     assert all(
-        torch.isfinite(gradient).all()
-        for gradient in expert_gradients
-        if gradient is not None
+        torch.isfinite(gradient).all() for gradient in expert_gradients if gradient is not None
     )
 
 

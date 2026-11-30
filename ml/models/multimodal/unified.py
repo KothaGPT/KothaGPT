@@ -98,7 +98,11 @@ class KothaMultimodal(KothaGPT):
             "audio": audio,
             "document": document_input_ids,
         }
-        unsupported = [name for name, value in supplied.items() if value is not None and name not in self.modalities]
+        unsupported = [
+            name
+            for name, value in supplied.items()
+            if value is not None and name not in self.modalities
+        ]
         if unsupported:
             raise ValueError(f"model was not configured for modalities: {unsupported}")
         if document_boxes is not None and document_input_ids is None:

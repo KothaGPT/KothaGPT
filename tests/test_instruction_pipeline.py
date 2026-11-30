@@ -162,9 +162,7 @@ def test_instruction_pipeline_masks_pii_when_requested(tmp_path):
         strict=False,
     )
     shard = next(
-        (tmp_path / "masked-output" / summary["version_id"] / "instruction" / "train").glob(
-            "*.gz"
-        )
+        (tmp_path / "masked-output" / summary["version_id"] / "instruction" / "train").glob("*.gz")
     )
     with gzip.open(shard, "rt", encoding="utf-8") as handle:
         output_record = json.loads(handle.readline())

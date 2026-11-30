@@ -114,7 +114,9 @@ class MoEEngine:
         cos, sin = self.block.attention.rotary_emb(hidden, seq_len=hidden.shape[1])
         return self.block(hidden, cos, sin)
 
-    def generate(self, initial_hidden: torch.Tensor, max_new_tokens: int | None = None) -> Iterator[torch.Tensor]:
+    def generate(
+        self, initial_hidden: torch.Tensor, max_new_tokens: int | None = None
+    ) -> Iterator[torch.Tensor]:
         """Generate one hidden-state step at a time using MoE routing.
 
         Each yielded tensor is the next hidden-state row (shape

@@ -11,6 +11,7 @@ class BatchItem:
     prompt: str
     max_tokens: int = 32
 
+
 class Batcher:
     def __init__(self, engine, max_batch: int = 4):
         self.engine = engine

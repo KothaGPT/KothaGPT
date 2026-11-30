@@ -63,9 +63,7 @@ class MoEBlock(nn.Module):
         cos: torch.Tensor | None = None,
         sin: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        hidden_states = hidden_states + self.attention(
-            self.attention_norm(hidden_states), cos, sin
-        )
+        hidden_states = hidden_states + self.attention(self.attention_norm(hidden_states), cos, sin)
         return hidden_states + self.feed_forward(self.ffn_norm(hidden_states))
 
     def auxiliary_loss(self) -> torch.Tensor:

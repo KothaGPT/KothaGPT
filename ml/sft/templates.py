@@ -126,7 +126,12 @@ def check_tokenizer_coverage(tokenizer, template: str = "default") -> dict[str, 
             try:
                 ids = tokenizer.encode(tok)
                 # Require exact vocab entry or single non-unk id
-                if len(ids) == 1 and (unk_id is None or ids[0] != unk_id) or len(ids) == 1 and tok in (getattr(tokenizer, "vocab", {}) or {}):
+                if (
+                    len(ids) == 1
+                    and (unk_id is None or ids[0] != unk_id)
+                    or len(ids) == 1
+                    and tok in (getattr(tokenizer, "vocab", {}) or {})
+                ):
                     covered = True
                 else:
                     covered = False

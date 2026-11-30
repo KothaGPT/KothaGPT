@@ -17,6 +17,7 @@ class VersionRecord:
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     superseded_by: str | None = None
 
+
 class VersionManager:
     def __init__(self):
         self._versions: dict[str, list[VersionRecord]] = {}  # model_id -> versions
@@ -25,10 +26,12 @@ class VersionManager:
     def _digest(self, payload: dict[str, Any]) -> str:
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:12]
 
-    def register_version(self, model_id: str, artifact_path: str, metadata: dict[str, Any] | None = None) -> VersionRecord:
+    def register_version(
+        self, model_id: str, artifact_path: str, metadata: dict[str, Any] | None = None
+    ) -> VersionRecord:
         meta = metadata or {}
         digest = self._digest({"artifact": artifact_path, "meta": meta})
-        version = f"v{len(self._versions.get(model_id, []))+1}-{digest}"
+        version = f"v{len(self._versions.get(model_id, [])) + 1}-{digest}"
         rec = VersionRecord(version=version, digest=digest, artifact_path=artifact_path)
         self._versions.setdefault(model_id, []).append(rec)
         # latest is last, stable is explicitly set or first
@@ -64,9 +67,13 @@ class VersionManager:
         # stable is last promoted, rollback to previous in history
         current = self._stable.get(model_id)
         # Find index of current
-        idx = next((i for i, v in enumerate(vers) if v.version == current), len(vers)-1)
-        prev = vers[max(0, idx-1)]
+        idx = next((i for i, v in enumerate(vers) if v.version == current), len(vers) - 1)
+        prev = vers[max(0, idx - 1)]
         return self.promote_stable(model_id, prev.version)
 
     def audit_log(self) -> list[dict[str, Any]]:
-        return [{"model_id": mid, "stable": ver, "versions": [v.version for v in vs]} for mid, vs in self._versions.items() for ver in [self._stable.get(mid)]]
+        return [
+            {"model_id": mid, "stable": ver, "versions": [v.version for v in vs]}
+            for mid, vs in self._versions.items()
+            for ver in [self._stable.get(mid)]
+        ]

@@ -24,7 +24,14 @@ def test_tokenizer_coverage(tmp_path):
     # fake tokenizer with encode
     class FakeTok:
         def __init__(self) -> None:
-            self.vocab = {"<user>": 1, "<assistant>": 2, "<system>": 3, "<tool>": 4, "<eos>": 5, "<pad>": 6}
+            self.vocab = {
+                "<user>": 1,
+                "<assistant>": 2,
+                "<system>": 3,
+                "<tool>": 4,
+                "<eos>": 5,
+                "<pad>": 6,
+            }
 
         def encode(self, x):
             return [1]

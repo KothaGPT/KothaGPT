@@ -14,11 +14,13 @@ class Permission:
     budget: int | None = None  # max calls per session
     requires_approval: bool = False
 
+
 @dataclass
 class AuthDecision:
     allowed: bool
     reason: str
     requires_approval: bool = False
+
 
 class Authorizer:
     def __init__(self, permissions: list[Permission] | None = None):
@@ -26,7 +28,9 @@ class Authorizer:
         self._counts: dict[str, int] = {}
         self.audit: list[dict[str, Any]] = []
 
-    def authorize(self, tool: str, *, resource: str = "*", context: dict[str, Any] | None = None) -> AuthDecision:
+    def authorize(
+        self, tool: str, *, resource: str = "*", context: dict[str, Any] | None = None
+    ) -> AuthDecision:
         perm = self.permissions.get(tool) or self.permissions.get("*")
         if perm is None:
             dec = AuthDecision(False, f"no permission for {tool}")
@@ -62,13 +66,16 @@ class Authorizer:
             # Simplistic: just increment and allow
 
     def _log(self, tool: str, resource: str, dec: AuthDecision) -> None:
-        self.audit.append({
-            "ts": datetime.now(UTC).isoformat(),
-            "tool": tool,
-            "resource": resource,
-            "allowed": dec.allowed,
-            "reason": dec.reason,
-        })
+        self.audit.append(
+            {
+                "ts": datetime.now(UTC).isoformat(),
+                "tool": tool,
+                "resource": resource,
+                "allowed": dec.allowed,
+                "reason": dec.reason,
+            }
+        )
+
 
 # Preset matrices per docs/agent-plan.md WS-14
 DEFAULT_PERMISSIONS = [

@@ -104,7 +104,11 @@ def test_unified_model_requires_labels_for_full_fused_sequence():
     )
 
     with pytest.raises(ValueError, match="labels must match"):
-        model(torch.tensor([[1, 2, 3]]), labels=torch.tensor([[1, 2, 3]]), images=torch.randn(1, 3, 16, 16))
+        model(
+            torch.tensor([[1, 2, 3]]),
+            labels=torch.tensor([[1, 2, 3]]),
+            images=torch.randn(1, 3, 16, 16),
+        )
 
 
 def test_unified_model_rejects_modality_batch_mismatch():
@@ -133,9 +137,7 @@ def test_multimodal_configs_load_and_select_encoders(config_name, modalities):
     config = load_config(config_path)
     assert config.model.mm_hidden == 512
     configured_modalities = tuple(
-        name
-        for name in ("vision", "audio", "document")
-        if getattr(config.model, f"{name}_encoder")
+        name for name in ("vision", "audio", "document") if getattr(config.model, f"{name}_encoder")
     )
     assert configured_modalities == modalities
     model_config = _config(

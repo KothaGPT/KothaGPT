@@ -85,17 +85,13 @@ class MultimodalDataset:
         import json
 
         records: list[MultimodalRecord] = []
-        for line_number, line in enumerate(
-            Path(path).read_text(encoding="utf-8").splitlines(), 1
-        ):
+        for line_number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
             try:
                 raw = json.loads(line)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"invalid multimodal record at line {line_number}: {exc}"
-                ) from exc
+                raise ValueError(f"invalid multimodal record at line {line_number}: {exc}") from exc
             records.append(MultimodalRecord.from_dict(raw))
         if not records:
             raise ValueError(f"no multimodal records found in {path}")

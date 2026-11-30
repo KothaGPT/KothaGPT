@@ -210,7 +210,9 @@ def load_config(path: str | Path) -> BaseModelConfig:
     data_data = raw.get("data", {})
 
     if "vocab_size" not in model_data:
-        tokenizer_path = data_data.get("tokenizer_path", "ml/tokenizer/artifacts/best/tokenizer.json")
+        tokenizer_path = data_data.get(
+            "tokenizer_path", "ml/tokenizer/artifacts/best/tokenizer.json"
+        )
         if not Path(tokenizer_path).is_file():
             raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
         tokenizer = load_tokenizer(tokenizer_path)

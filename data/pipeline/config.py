@@ -171,9 +171,7 @@ def run_pipeline(cfg: PipelineConfig, registry: DatasetRegistry | None = None) -
     # 1. Read raw records.
     records = list(io.iter_records(source))
     summary["raw"] = len(records)
-    records, provenance_rejected = enforce_source_provenance(
-        records, registry, strict=cfg.strict
-    )
+    records, provenance_rejected = enforce_source_provenance(records, registry, strict=cfg.strict)
     summary["after_provenance"] = len(records)
     summary["provenance_rejected"] = provenance_rejected
 

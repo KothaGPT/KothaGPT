@@ -18,8 +18,7 @@ def test_registry_is_singleton():
 
 def test_all_four_tiers_registered_with_ready_status():
     reg = ModelRegistry()
-    for tier_id in ("kothagpt-nano", "kothagpt-small", "kothagpt-medium",
-                    "kothagpt-large"):
+    for tier_id in ("kothagpt-nano", "kothagpt-small", "kothagpt-medium", "kothagpt-large"):
         rec = reg.get(tier_id)
         assert rec is not None, f"{tier_id} not registered"
         assert rec.status == "ready", f"{tier_id} status is {rec.status!r}"
@@ -39,9 +38,7 @@ def test_tier_records_have_artifact_path_and_digest():
         assert rec.artifact_path == cfg_file, (
             f"{tier_id} artifact_path is {rec.artifact_path!r}, expected {cfg_file!r}"
         )
-        assert rec.digest == _file_digest(cfg_file), (
-            f"{tier_id} digest does not match file hash"
-        )
+        assert rec.digest == _file_digest(cfg_file), f"{tier_id} digest does not match file hash"
         assert len(rec.digest) == 64, f"{tier_id} digest is not a sha256 hex string"
 
 
@@ -63,7 +60,14 @@ def test_non_tier_records_do_not_require_artifact_path():
 def test_list_models_includes_all_default_records():
     reg = ModelRegistry()
     ids = {r.id for r in reg.list_models()}
-    for tier_id in ("kothagpt-nano", "kothagpt-small", "kothagpt-medium",
-                    "kothagpt-large", "kothagpt", "kothagpt-embed",
-                    "kothagpt-rerank", "kothagpt-moe"):
+    for tier_id in (
+        "kothagpt-nano",
+        "kothagpt-small",
+        "kothagpt-medium",
+        "kothagpt-large",
+        "kothagpt",
+        "kothagpt-embed",
+        "kothagpt-rerank",
+        "kothagpt-moe",
+    ):
         assert tier_id in ids, f"{tier_id} missing from registry list"
