@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
-from typing import Any
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+_ALLOWED_QUANT_LEVELS = {"none", "int8", "int4", "bf16"}
+_ALLOWED_STATUSES = {"ready", "research", "deprecated", "offline"}
+
+_TIER_CONFIG_FILES: dict[str, str] = {
+    "kothagpt-nano": "ml/configs/nano.yaml",
+    "kothagpt-small": "ml/configs/small.yaml",
+    "kothagpt-medium": "ml/configs/medium.yaml",
+    "kothagpt-large": "ml/configs/large.yaml",
+}
 
 
 @dataclass
@@ -24,7 +35,13 @@ class ModelRecord:
 
     def __post_init__(self):
         if not self.created_at:
-            self.created_at = datetime.now(timezone.utc).isoformat()
+            self.created_at = datetime.now(UTC).isoformat()
+        if not self.id or not self.name:
+            raise ValueError("model id and name are required")
+        if self.quant_level not in _ALLOWED_QUANT_LEVELS:
+            raise ValueError(f"unsupported quant_level {self.quant_level!r}")
+        if self.status not in _ALLOWED_STATUSES:
+            raise ValueError(f"unsupported status {self.status!r}")
 
 
 class ModelRegistry:
@@ -49,7 +66,7 @@ class ModelRegistry:
                         context_window=16384, quant_level="int4"),
             ModelRecord(id="kothagpt", name="Kotha GPT Base", version="0.2.0",
                         family="kothagpt", device_profile="cpu",
-                        context_window=4096, quant_level="none"),
+                        context_window=8192, quant_level="none"),
             ModelRecord(id="kothagpt-embed", name="Kotha Embed", version="0.2.0",
                         family="kothagpt-embed", device_profile="cpu",
                         context_window=8192),
@@ -61,6 +78,17 @@ class ModelRegistry:
                         context_window=16384, quant_level="int4", status="research"),
         ]
         for m in tiers:
+            cfg_file = _TIER_CONFIG_FILES.get(m.id)
+            if cfg_file:
+                p = Path(cfg_file)
+                if p.is_file():
+                    digest = hashlib.sha256(p.read_bytes()).hexdigest()
+                    m = ModelRecord(
+                        id=m.id, name=m.name, version=m.version, family=m.family,
+                        quant_level=m.quant_level, device_profile=m.device_profile,
+                        artifact_path=str(p), digest=digest, status=m.status,
+                        context_window=m.context_window,
+                    )
             self._mem[m.id] = m
 
     def _ensure_table(self, engine) -> None:
@@ -79,8 +107,7 @@ class ModelRegistry:
         if self.url:
             import json
 
-            import sqlalchemy
-            from sqlalchemy import MetaData, Table, Column, String, select, create_engine
+            from sqlalchemy import Column, MetaData, String, Table, create_engine, select
 
             engine = create_engine(self.url)
             self._ensure_table(engine)
@@ -103,14 +130,16 @@ class ModelRegistry:
         return next((m for m in self.list_models() if m.id == model_id), None)
 
     def register(self, rec: ModelRecord) -> ModelRecord:
+        rec = ModelRecord(**asdict(rec)) if isinstance(rec, ModelRecord) else ModelRecord(**rec)
         if self.url:
             import json
-            from sqlalchemy import MetaData, Table, Column, String, create_engine, text
+
+            from sqlalchemy import Column, MetaData, String, Table, create_engine, text
 
             engine = create_engine(self.url)
             self._ensure_table(engine)
             meta = MetaData()
-            tbl = Table(
+            Table(
                 "model_registry",
                 meta,
                 Column("id", String, primary_key=True),
@@ -128,7 +157,7 @@ class ModelRegistry:
                         ),
                         {"id": rec.id, "data": json.dumps(asdict(rec))},
                     )
-                except Exception:
+                except Exception:  # noqa: BLE001
                     # Fallback for SQLite without ON CONFLICT support in older versions
                     conn.execute(text("DELETE FROM model_registry WHERE id = :id"), {"id": rec.id})
                     conn.execute(

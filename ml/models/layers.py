@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass, field
-from typing import Optional
-
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 from torch.utils.checkpoint import checkpoint
 
 from ml.models.config import ModelConfig
@@ -50,26 +46,54 @@ class RotaryEmbedding(nn.Module):
         dim: int,
         max_position_embeddings: int = 4096,
         base: float = 10000.0,
+        theta: float | None = None,
+        scaling: str | None = None,
+        scaling_factor: float = 1.0,
         rope_scaling: str | None = None,
         rope_scaling_factor: float = 1.0,
     ):
         super().__init__()
         self.dim = dim
         self.max_position_embeddings = max_position_embeddings
-        self.base = base
-        self.rope_scaling = rope_scaling
-        self.rope_scaling_factor = rope_scaling_factor
-        theta = base
-        if rope_scaling == "ntk" and rope_scaling_factor > 1:
-            theta = base * (rope_scaling_factor ** (dim / (dim - 2)))
-        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2).float() / dim))
-        self.register_buffer("inv_freq", inv_freq, persistent=False)
+        self.base = base if theta is None else theta
+        self.scaling = scaling if scaling is not None else rope_scaling
+        self.scaling_factor = scaling_factor if scaling is not None else rope_scaling_factor
+        self.inv_freq = self._compute_inv_freq()
+        self._build_cache(max_position_embeddings)
 
-    def forward(self, x: torch.Tensor, seq_len: int, device: str | None = None) -> tuple[torch.Tensor, torch.Tensor]:
-        seq = torch.arange(seq_len, device=device or x.device, dtype=self.inv_freq.dtype)
-        if self.rope_scaling == "linear" and self.rope_scaling_factor > 1:
-            seq = seq / self.rope_scaling_factor
-        freqs = torch.outer(seq, self.inv_freq)
+    def _effective_base(self) -> float:
+        base = self.base
+        if self.scaling == "ntk":
+            # NTK-aware scaling: widen frequencies by scaling_factor^(dim/(dim-2)).
+            base = base * self.scaling_factor ** (self.dim / (self.dim - 2))
+        return base
+
+    def _compute_inv_freq(self) -> torch.Tensor:
+        base = self._effective_base()
+        return 1.0 / (base ** (torch.arange(0, self.dim, 2).float() / self.dim))
+
+    def _scaled_positions(self, seq_len: int) -> torch.Tensor:
+        positions = torch.arange(seq_len, dtype=self.inv_freq.dtype)
+        if self.scaling == "linear":
+            positions = positions / self.scaling_factor
+        return positions
+
+    def _build_cache(self, seq_len: int) -> None:
+        positions = self._scaled_positions(seq_len)
+        freqs = torch.outer(positions, self.inv_freq)
+        emb = torch.cat((freqs, freqs), dim=-1)
+        self.register_buffer("cos_cached", emb.cos(), persistent=False)
+        self.register_buffer("sin_cached", emb.sin(), persistent=False)
+
+    def forward(
+        self, x: torch.Tensor, seq_len: int | None = None, device: str | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        if seq_len is None:
+            seq_len = x.shape[1] if x.dim() >= 2 else x.shape[0]
+        if seq_len <= self.max_position_embeddings:
+            return self.cos_cached[:seq_len], self.sin_cached[:seq_len]
+        positions = self._scaled_positions(seq_len)
+        freqs = torch.outer(positions, self.inv_freq)
         emb = torch.cat((freqs, freqs), dim=-1)
         return emb.cos(), emb.sin()
 
@@ -89,16 +113,16 @@ class Attention(nn.Module):
         self.rotary_emb = RotaryEmbedding(
             self.head_dim,
             config.max_position_embeddings,
-            config.rope_theta,
-            rope_scaling=config.rope_scaling,
-            rope_scaling_factor=config.rope_scaling_factor,
+            theta=config.rope_theta,
+            scaling=config.rope_scaling,
+            scaling_factor=config.rope_scaling_factor,
         )
 
     def forward(
         self,
         x: torch.Tensor,
-        cos: Optional[torch.Tensor] = None,
-        sin: Optional[torch.Tensor] = None,
+        cos: torch.Tensor | None = None,
+        sin: torch.Tensor | None = None,
     ) -> torch.Tensor:
         B, T, C = x.shape
         q = self.q_proj(x).view(B, T, self.num_heads, self.head_dim).transpose(1, 2)
@@ -142,8 +166,8 @@ class TransformerBlock(nn.Module):
     def forward(
         self,
         x: torch.Tensor,
-        cos: Optional[torch.Tensor] = None,
-        sin: Optional[torch.Tensor] = None,
+        cos: torch.Tensor | None = None,
+        sin: torch.Tensor | None = None,
     ) -> torch.Tensor:
         h = x + self.attention(self.attention_norm(x), cos, sin)
         h = h + self.feed_forward(self.ffn_norm(h))
@@ -167,12 +191,16 @@ class KothaGPT(nn.Module):
         if config.tie_word_embeddings:
             self.lm_head.weight = self.embed_tokens.weight
 
+    @property
+    def rotary_emb(self) -> RotaryEmbedding:
+        return self.layers[0].attention.rotary_emb
+
     def forward(
         self,
         input_ids: torch.Tensor,
-        labels: Optional[torch.Tensor] = None,
+        labels: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
-        B, T = input_ids.shape
+        _, T = input_ids.shape
         hidden = self.embed_tokens(input_ids)
 
         cos, sin = self.layers[0].attention.rotary_emb(hidden, seq_len=T)
@@ -204,17 +232,18 @@ class KothaGPT(nn.Module):
         self.eval()
         try:
             with torch.no_grad():
-                context = input_ids
+                generated = input_ids
+                max_positions = self.config.max_position_embeddings
                 for _ in range(max_new_tokens):
-                    model_input = context[:, -self.config.max_position_embeddings :]
-                    logits = self(model_input)["logits"]
+                    context = generated[:, -max_positions:]
+                    logits = self(context)["logits"][:, -1, :]
                     if temperature > 0:
-                        probs = torch.softmax(logits[:, -1, :] / temperature, dim=-1)
+                        probs = F.softmax(logits / temperature, dim=-1)
                         next_token = torch.multinomial(probs, num_samples=1)
                     else:
-                        next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
-                    context = torch.cat([context, next_token], dim=-1)
-                return context
+                        next_token = logits.argmax(dim=-1, keepdim=True)
+                    generated = torch.cat([generated, next_token], dim=-1)
+                return generated
         finally:
             self.train(was_training)
 
@@ -226,3 +255,37 @@ class KothaGPT(nn.Module):
                 if "embed_tokens" not in name
             )
         return sum(p.numel() for p in self.parameters())
+
+    def extend_context_length(
+        self,
+        new_length: int,
+        *,
+        rope_theta: float | None = None,
+        rope_scaling: str | None = None,
+        rope_scaling_factor: float = 1.0,
+    ) -> None:
+        """Extend the model's context window via RoPE scaling.
+
+        Parameter weights are preserved exactly; only the rotary cache and
+        ``config`` are updated. Shrinking or staying the same is rejected.
+        """
+        if new_length <= self.config.max_position_embeddings:
+            raise ValueError(
+                f"new_length {new_length} must exceed current "
+                f"max_position_embeddings {self.config.max_position_embeddings}"
+            )
+        if rope_theta is not None:
+            self.config.rope_theta = rope_theta
+        if rope_scaling is not None:
+            self.config.rope_scaling = rope_scaling
+        if rope_scaling_factor is not None:
+            self.config.rope_scaling_factor = rope_scaling_factor
+        self.config.max_position_embeddings = new_length
+        for layer in self.layers:
+            emb = layer.attention.rotary_emb
+            emb.max_position_embeddings = new_length
+            emb.scaling = self.config.rope_scaling
+            emb.scaling_factor = self.config.rope_scaling_factor
+            emb.base = self.config.rope_theta
+            emb.inv_freq = emb._compute_inv_freq()
+            emb._build_cache(new_length)
