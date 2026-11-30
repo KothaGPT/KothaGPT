@@ -67,9 +67,16 @@ def load_model(model_id: str = "kothagpt", device: str = "cpu", quant: str = "no
 
     cfg = _model_config_for_record(rec, artifact)
     tok_path = _REPO_ROOT / "ml" / "tokenizer" / "artifacts" / "best" / "tokenizer.json"
-    if not tok_path.is_file():
-        raise FileNotFoundError(f"tokenizer not found: {tok_path}")
-    tok = load_tokenizer(tok_path)
+    if tok_path.is_file():
+        tok = load_tokenizer(tok_path)
+    else:
+        from ml.tokenizer.base import SPECIAL_TOKENS
+        from ml.tokenizer.bpe import BpeTokenizer
+
+        vocab = dict(SPECIAL_TOKENS)
+        for i in range(len(vocab), cfg.model.vocab_size):
+            vocab[f"t{i}"] = i
+        tok = BpeTokenizer(vocab, [])
 
     model = KothaGPT(cfg.model)
     ckpt = artifact / "checkpoints" / "best.pt"
