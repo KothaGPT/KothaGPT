@@ -7,6 +7,7 @@ from typing import Optional
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 
 from ml.models.config import ModelConfig
 
@@ -36,10 +37,11 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(hidden_size))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        input_dtype = x.dtype
         x = x.to(torch.float32)
         variance = x.pow(2).mean(-1, keepdim=True)
         x = x * torch.rsqrt(variance + self.eps)
-        return (self.weight * x).to(x.dtype)
+        return (self.weight * x).to(input_dtype)
 
 
 class RotaryEmbedding(nn.Module):
@@ -114,7 +116,10 @@ class TransformerBlock(nn.Module):
         self.feed_forward = SwiGLU(config)
         self.attention_norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.ffn_norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
-        self.self_attn = self.attention
+
+    @property
+    def self_attn(self) -> Attention:
+        return self.attention
 
     def forward(
         self,
@@ -156,7 +161,7 @@ class KothaGPT(nn.Module):
 
         for layer in self.layers:
             if self.gradient_checkpointing and self.training:
-                hidden = torch.utils.checkpoint.checkpoint(layer, hidden, cos, sin)
+                hidden = checkpoint(layer, hidden, cos, sin, use_reentrant=False)
             else:
                 hidden = layer(hidden, cos, sin)
 
@@ -177,16 +182,23 @@ class KothaGPT(nn.Module):
         max_new_tokens: int = 32,
         temperature: float = 1.0,
     ) -> torch.Tensor:
+        was_training = self.training
         self.eval()
-        with torch.no_grad():
-            context = input_ids[:, -self.config.max_position_embeddings:]
-            for _ in range(max_new_tokens):
-                if context.shape[1] > self.config.max_position_embeddings:
-                    break
-                logits = self(context)["logits"]
-                next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
-                context = torch.cat([context, next_token], dim=-1)
-            return context
+        try:
+            with torch.no_grad():
+                context = input_ids
+                for _ in range(max_new_tokens):
+                    model_input = context[:, -self.config.max_position_embeddings :]
+                    logits = self(model_input)["logits"]
+                    if temperature > 0:
+                        probs = torch.softmax(logits[:, -1, :] / temperature, dim=-1)
+                        next_token = torch.multinomial(probs, num_samples=1)
+                    else:
+                        next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
+                    context = torch.cat([context, next_token], dim=-1)
+                return context
+        finally:
+            self.train(was_training)
 
     def num_parameters(self, non_embedding: bool = False) -> int:
         if non_embedding:

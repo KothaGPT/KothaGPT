@@ -71,7 +71,9 @@ def test_training_config_validation_errors(value, error: str) -> None:
 
 def test_load_config_derives_vocab_size(tmp_path: Path) -> None:
     tok = tmp_path / "tokenizer.json"
-    tok.write_text(json.dumps({"type": "bpe", "vocab": {f"t{i}": i for i in range(777)}}))
+    tok.write_text(
+        json.dumps({"type": "bpe", "vocab": {"<unk>": 0, **{f"t{i}": i + 1 for i in range(776)}}})
+    )
     cfg_path = tmp_path / "config.yaml"
     cfg_path.write_text(
         f"model:\n  hidden_size: 64\n  num_layers: 2\n  num_heads: 4\n"

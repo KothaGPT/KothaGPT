@@ -124,7 +124,8 @@ def test_generate_extends_past_max_context() -> None:
     model.eval()
     long = torch.randint(0, 64, (1, 12))
     out = model.generate(long, max_new_tokens=3, temperature=1.0)
-    assert out.shape == (1, 7)
+    assert out.shape == (1, 15)
+    assert torch.equal(out[:, :12], long)
 
 
 @pytest.mark.parametrize(

@@ -22,6 +22,17 @@ class ModelConfig:
     tie_word_embeddings: bool = True
     norm_type: str = "rmsnorm"
     architecture: str = "decoder_transformer"
+    rope_scaling: str | None = None
+    rope_scaling_factor: float = 1.0
+    num_experts: int = 1
+    active_experts: int = 1
+    expert_capacity_factor: float = 1.0
+    mm_hidden: int = 0
+    vision_encoder: bool = False
+    audio_encoder: bool = False
+    document_encoder: bool = False
+    coding_tokens: bool = False
+    reasoning_head: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -50,6 +61,12 @@ class ModelConfig:
             raise ValueError(f"norm_type {self.norm_type} not supported")
         if self.architecture != "decoder_transformer":
             raise ValueError(f"architecture {self.architecture} not supported")
+        if self.rope_scaling not in (None, "linear", "ntk"):
+            raise ValueError(f"rope_scaling {self.rope_scaling} not supported")
+        if self.rope_scaling is not None and self.rope_scaling_factor <= 1:
+            raise ValueError("rope_scaling_factor must be greater than 1 when scaling is enabled")
+        if self.rope_theta <= 0:
+            raise ValueError("rope_theta must be positive")
 
 
 @dataclass
@@ -75,6 +92,9 @@ class TrainingConfig:
     beta2: float = 0.95
     grad_clip: float = 1.0
     shuffle: bool = True
+    log_interval: int = 10
+    auxiliary_loss_weight: float = 0.0
+    capacity_warmup_steps: int = 0
 
     def validate(self) -> None:
         if self.batch_size <= 0:
@@ -87,6 +107,14 @@ class TrainingConfig:
             raise ValueError("max_steps must be positive")
         if self.mixed_precision not in ("none", "bf16", "fp16"):
             raise ValueError(f"mixed_precision {self.mixed_precision} not supported")
+        if self.grad_clip <= 0:
+            raise ValueError("grad_clip must be positive")
+        if not 0 <= self.beta1 < 1:
+            raise ValueError("beta1 must be in [0, 1)")
+        if not 0 <= self.beta2 < 1:
+            raise ValueError("beta2 must be in [0, 1)")
+        if self.keep_last < 1:
+            raise ValueError("keep_last must be at least 1")
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -97,6 +125,7 @@ class DataConfig:
     train: str = "data/processed/train"
     validation: str = "data/processed/validation"
     tokenizer_path: str = "ml/tokenizer/artifacts/best/tokenizer.json"
+    task_type: str = "general"
 
     def validate(self) -> None:
         if not self.train:
@@ -137,7 +166,6 @@ def model_digest(cfg: BaseModelConfig | ModelConfig | dict) -> str:
 
 def load_config(path: str | Path) -> BaseModelConfig:
     from ml.tokenizer import load_tokenizer
-    from ml.tokenizer.base import BaseTokenizer
 
     path = Path(path)
     with open(path, "r") as f:
@@ -151,16 +179,8 @@ def load_config(path: str | Path) -> BaseModelConfig:
         tokenizer_path = data_data.get("tokenizer_path", "ml/tokenizer/artifacts/best/tokenizer.json")
         if not Path(tokenizer_path).is_file():
             raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
-        try:
-            tokenizer = load_tokenizer(tokenizer_path)
-            model_data["vocab_size"] = len(tokenizer.vocab)
-        except Exception:
-            try:
-                tok_data = json.loads(Path(tokenizer_path).read_text(encoding="utf-8"))
-                if "vocab" in tok_data and isinstance(tok_data["vocab"], dict):
-                    model_data["vocab_size"] = len(tok_data["vocab"])
-            except Exception:
-                pass
+        tokenizer = load_tokenizer(tokenizer_path)
+        model_data["vocab_size"] = len(tokenizer.vocab)
 
     cfg = BaseModelConfig(
         model=ModelConfig(**model_data),
