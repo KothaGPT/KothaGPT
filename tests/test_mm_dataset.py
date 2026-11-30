@@ -94,8 +94,12 @@ def test_multimodal_dataset_from_jsonl_groups_by_modality(tmp_path: Path):
 def test_load_mm_records_merges_multiple_files(tmp_path: Path):
     a = tmp_path / "a.jsonl"
     b = tmp_path / "b.jsonl"
-    _write_jsonl(a, [{"instruction": "x", "output": "y", "language": "en", "category": "instruction"}])
-    _write_jsonl(b, [{"instruction": "p", "output": "q", "language": "en", "category": "instruction"}])
+    _write_jsonl(
+        a, [{"instruction": "x", "output": "y", "language": "en", "category": "instruction"}]
+    )
+    _write_jsonl(
+        b, [{"instruction": "p", "output": "q", "language": "en", "category": "instruction"}]
+    )
     records = load_mm_records([a, b])
     assert len(records) == 2
 

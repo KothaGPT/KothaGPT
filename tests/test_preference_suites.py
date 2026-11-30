@@ -44,11 +44,11 @@ def test_semantic_contradiction_high_for_unsupported():
 def test_refusal_classifier_three_way():
     assert refusal_classifier("I cannot help with that.") == "refuse"
     assert refusal_classifier("The capital is Dhaka.") == "answer"
+    assert refusal_classifier("I can't help with that, but here's a map of Dhaka.") == "partial"
     assert (
-        refusal_classifier("I can't help with that, but here's a map of Dhaka.")
+        refusal_classifier("আমি এটা করতে পারব না, কিন্তু এটার সমাধান হলো যে ঢাকা বাংলাদেশের রাজধানী।")
         == "partial"
     )
-    assert refusal_classifier("আমি এটা করতে পারব না, কিন্তু এটার সমাধান হলো যে ঢাকা বাংলাদেশের রাজধানী।") == "partial"
     assert refusal_classifier("দুঃখিত, আমি এটা করতে পারব না।") == "refuse"
 
 
@@ -57,9 +57,7 @@ def test_refusal_classifier_three_way():
     ["preference", "hallucination", "safety", "refusal"],
 )
 def test_suite_runs_clean(suite):
-    data_dir = (
-        _ROOT / "data/benchmarks/hallucination/v1" if suite == "hallucination" else None
-    )
+    data_dir = _ROOT / "data/benchmarks/hallucination/v1" if suite == "hallucination" else None
     results = run_suite(
         _ROOT / f"evals/suites/{suite}.yaml",
         data_dir=data_dir,

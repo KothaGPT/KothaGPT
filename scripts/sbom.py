@@ -12,17 +12,27 @@ LOCKS = {
     "go": "go.mod",
 }
 
+
 def generate_sbom() -> dict:
     sbom = {}
     for lang, lock in LOCKS.items():
         p = pathlib.Path(lock)
         if p.exists():
-            sbom[lang] = {"lock": lock, "exists": True, "sha256": __import__("hashlib").sha256(p.read_bytes()).hexdigest()[:12]}
+            sbom[lang] = {
+                "lock": lock,
+                "exists": True,
+                "sha256": __import__("hashlib").sha256(p.read_bytes()).hexdigest()[:12],
+            }
         else:
             # also check packages/* for go/rust
-            found = list(pathlib.Path("packages").rglob(lock)) if pathlib.Path("packages").exists() else []
+            found = (
+                list(pathlib.Path("packages").rglob(lock))
+                if pathlib.Path("packages").exists()
+                else []
+            )
             sbom[lang] = {"lock": lock, "exists": bool(found), "count": len(found)}
     return sbom
+
 
 def check() -> bool:
     sbom = generate_sbom()
@@ -34,6 +44,8 @@ def check() -> bool:
     print("SBOM OK", json.dumps(sbom, indent=2))
     return True
 
+
 if __name__ == "__main__":
     import sys
+
     sys.exit(0 if check() else 1)

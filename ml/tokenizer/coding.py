@@ -87,7 +87,9 @@ class CodingTokenExtensions:
         return hashlib.sha256(payload).hexdigest()
 
 
-def apply_coding_extensions(tokenizer, extensions: CodingTokenExtensions | None = None) -> dict[str, int]:
+def apply_coding_extensions(
+    tokenizer, extensions: CodingTokenExtensions | None = None
+) -> dict[str, int]:
     """Return the coding token ids for a tokenizer, deriving base size from it.
 
     Does not mutate the tokenizer; callers that need a persistent extended

@@ -12,6 +12,7 @@ _SECRET_PATTERNS = [
     re.compile(r"ghp_[A-Za-z0-9]{36,}"),
 ]
 
+
 class SecretsManager:
     def __init__(self):
         self._store: dict[str, str] = {}
@@ -31,13 +32,18 @@ class SecretsManager:
         self.set(key, new_value, version=nxt)
         return nxt
 
+
 def redact(text: str) -> str:
     out = text
     for rx in _SECRET_PATTERNS:
-        out = rx.sub(lambda m: m.group(0).replace(m.group(2) if len(m.groups())>=2 else m.group(0), "***"), out)
+        out = rx.sub(
+            lambda m: m.group(0).replace(m.group(2) if len(m.groups()) >= 2 else m.group(0), "***"),
+            out,
+        )
     # generic: replace long tokens
     out = re.sub(r"[A-Za-z0-9_\-]{32,}", "***", out)
     return out
+
 
 def scan_for_secrets(text: str) -> list[str]:
     hits = []

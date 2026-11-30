@@ -11,4 +11,3 @@ def test_version_flow():
     assert vm.get_stable("kothagpt").version == v2.version
     vm.rollback("kothagpt")
     assert vm.get_stable("kothagpt").version == v1.version
-

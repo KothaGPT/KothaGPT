@@ -23,10 +23,14 @@ class ModelConfig:
     tie_word_embeddings: bool = True
     norm_type: str = "rmsnorm"
     architecture: str = "decoder_transformer"
+    num_experts: int = 1
+    active_experts: int = 1
+    expert_capacity_factor: float = 1.0
     mm_hidden: int = 0
     vision_encoder: bool = False
     audio_encoder: bool = False
     document_encoder: bool = False
+    coding_tokens: bool = False
     # WS-3 reasoning head: optional auxiliary supervision during training.
     reasoning_head: bool = False
     # WS-3 coding token extensions: additive coding special tokens.
@@ -102,6 +106,9 @@ class TrainingConfig:
     beta2: float = 0.95
     grad_clip: float = 1.0
     shuffle: bool = True
+    log_interval: int = 10
+    auxiliary_loss_weight: float = 0.0
+    capacity_warmup_steps: int = 0
 
     def validate(self) -> None:
         if self.batch_size <= 0:
@@ -114,6 +121,14 @@ class TrainingConfig:
             raise ValueError("max_steps must be positive")
         if self.mixed_precision not in ("none", "bf16", "fp16"):
             raise ValueError(f"mixed_precision {self.mixed_precision} not supported")
+        if self.grad_clip <= 0:
+            raise ValueError("grad_clip must be positive")
+        if not 0 <= self.beta1 < 1:
+            raise ValueError("beta1 must be in [0, 1)")
+        if not 0 <= self.beta2 < 1:
+            raise ValueError("beta2 must be in [0, 1)")
+        if self.keep_last < 1:
+            raise ValueError("keep_last must be at least 1")
         if self.min_lr is not None:
             # Coerce numeric strings (e.g. from YAML round-trips) so validation
             # never crashes on a type mismatch between a str and an int.
@@ -144,6 +159,7 @@ class DataConfig:
     train: str = "data/processed/train"
     validation: str = "data/processed/validation"
     tokenizer_path: str = "ml/tokenizer/artifacts/best/tokenizer.json"
+    task_type: str = "general"
 
     def validate(self) -> None:
         if not self.train:
@@ -194,19 +210,13 @@ def load_config(path: str | Path) -> BaseModelConfig:
     data_data = raw.get("data", {})
 
     if "vocab_size" not in model_data:
-        tokenizer_path = data_data.get("tokenizer_path", "ml/tokenizer/artifacts/best/tokenizer.json")
+        tokenizer_path = data_data.get(
+            "tokenizer_path", "ml/tokenizer/artifacts/best/tokenizer.json"
+        )
         if not Path(tokenizer_path).is_file():
             raise FileNotFoundError(f"tokenizer not found: {tokenizer_path}")
-        try:
-            tokenizer = load_tokenizer(tokenizer_path)
-            model_data["vocab_size"] = len(tokenizer.vocab)
-        except Exception:  # noqa: BLE001
-            try:
-                tok_data = json.loads(Path(tokenizer_path).read_text(encoding="utf-8"))
-                if "vocab" in tok_data and isinstance(tok_data["vocab"], dict):
-                    model_data["vocab_size"] = len(tok_data["vocab"])
-            except Exception:  # noqa: BLE001, S110
-                pass
+        tokenizer = load_tokenizer(tokenizer_path)
+        model_data["vocab_size"] = len(tokenizer.vocab)
 
     # Filter unknown keys so config files can carry extra metadata (e.g. the
     # ``tier`` block in ml/configs/*.yaml, ``task_type`` / ``base_model`` in

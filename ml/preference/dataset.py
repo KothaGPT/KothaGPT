@@ -10,6 +10,7 @@ from typing import Any
 
 _ALLOWED_SOURCES = {"synthetic", "human", "rule-judge"}
 
+
 @dataclass(frozen=True)
 class PreferenceRecord:
     prompt: str
@@ -36,7 +37,10 @@ class PreferenceRecord:
         source = raw.get("source", "synthetic")
         if source not in _ALLOWED_SOURCES:
             raise ValueError(f"source {source!r} not in {sorted(_ALLOWED_SOURCES)}")
-        return cls(raw["prompt"].strip(), chosen_n, rejected_n, source, raw.get("task_type", "instruction"))
+        return cls(
+            raw["prompt"].strip(), chosen_n, rejected_n, source, raw.get("task_type", "instruction")
+        )
+
 
 def load_preference_jsonl(path: str | Path) -> list[PreferenceRecord]:
     recs = []
@@ -50,6 +54,7 @@ def load_preference_jsonl(path: str | Path) -> list[PreferenceRecord]:
     if not recs:
         raise ValueError(f"no records in {path}")
     return recs
+
 
 def split_preference(records: list[PreferenceRecord], val_frac: float = 0.1, seed: int = 0):
     random.Random(seed).shuffle(records)

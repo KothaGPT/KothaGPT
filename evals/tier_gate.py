@@ -63,9 +63,7 @@ def run_tier_suite(suite_path: str | Path, target: Target) -> dict[str, Any]:
     cases_by_category: dict[str, list[dict[str, Any]]] = {}
     for category, category_cases in sorted(by_category.items()):
         rates = [float(case["passed"]) for case in category_cases]
-        metric_names = {
-            name for case in category_cases for name in case["metrics"]
-        }
+        metric_names = {name for case in category_cases for name in case["metrics"]}
         summary[category] = {
             "instances": len(category_cases),
             "passed": int(sum(rates)),
@@ -74,7 +72,11 @@ def run_tier_suite(suite_path: str | Path, target: Target) -> dict[str, Any]:
                 "pass_rate": mean_ci(rates),
                 **{
                     name: mean_ci(
-                        [case["metrics"][name] for case in category_cases if name in case["metrics"]]
+                        [
+                            case["metrics"][name]
+                            for case in category_cases
+                            if name in case["metrics"]
+                        ]
                     )
                     for name in sorted(metric_names)
                 },
@@ -149,9 +151,7 @@ def evaluate_tier_gate(
                 or not math.isfinite(threshold)
                 or not 0 <= threshold <= 1
             ):
-                raise ValueError(
-                    f"{label}[{category!r}] must be a finite number between 0 and 1"
-                )
+                raise ValueError(f"{label}[{category!r}] must be a finite number between 0 and 1")
 
     failures: list[str] = []
     details: dict[str, dict[str, float]] = {}
@@ -162,9 +162,7 @@ def evaluate_tier_gate(
             continue
         details[category] = {"candidate": rate, "minimum": float(minimum)}
         if rate < minimum:
-            failures.append(
-                f"{category}: pass rate {rate:.4f} below minimum {minimum:.4f}"
-            )
+            failures.append(f"{category}: pass rate {rate:.4f} below minimum {minimum:.4f}")
 
     if baseline is not None:
         if candidate.get("suite") != baseline.get("suite"):
@@ -184,8 +182,7 @@ def evaluate_tier_gate(
             details[category]["max_regression"] = float(allowed_drop)
             if delta < -allowed_drop:
                 failures.append(
-                    f"{category}: regression {delta:+.4f} "
-                    f"(max allowed drop {allowed_drop:.4f})"
+                    f"{category}: regression {delta:+.4f} (max allowed drop {allowed_drop:.4f})"
                 )
 
     return {
@@ -218,8 +215,7 @@ def _render_report(result: dict[str, Any], gate: dict[str, Any]) -> str:
         else:
             threshold = "n/a"
         lines.append(
-            f"| {category} | {values['candidate']:.3f} | {baseline} | "
-            f"{delta} | {threshold} |"
+            f"| {category} | {values['candidate']:.3f} | {baseline} | {delta} | {threshold} |"
         )
     if gate["failures"]:
         lines.extend(["", "## Failures", ""])
@@ -271,14 +267,12 @@ def main(argv: list[str] | None = None) -> int:
     gate = evaluate_tier_gate(result, suite.get("gate", {}), baseline)
     result["gate"] = gate
 
-    out_path = Path(args.out) if args.out else (
-        _RESULTS_DIR / f"{result['date']}-{result['suite']}.json"
+    out_path = (
+        Path(args.out) if args.out else (_RESULTS_DIR / f"{result['date']}-{result['suite']}.json")
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    out_path.with_suffix(".REPORT.md").write_text(
-        _render_report(result, gate), encoding="utf-8"
-    )
+    out_path.with_suffix(".REPORT.md").write_text(_render_report(result, gate), encoding="utf-8")
     print(f"tier gate: {'PASSED' if gate['passed'] else 'FAILED'} ({result['suite']})")
     for failure in gate["failures"]:
         print(f"  FAIL: {failure}")

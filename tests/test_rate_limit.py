@@ -9,4 +9,3 @@ def test_rate_limit():
     assert not allowed and retry > 0
     rl.reset("k1")
     assert rl.is_allowed("k1")[0]
-

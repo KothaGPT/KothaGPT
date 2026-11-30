@@ -175,7 +175,7 @@ def train_wordpiece(
             score = pair_score(pair)
             if score is None:
                 scores.pop(pair, None)
-            else:
+            elif scores.get(pair) != score:
                 scores[pair] = score
                 heapq.heappush(heap, (-score, pair_order[pair], pair))
 

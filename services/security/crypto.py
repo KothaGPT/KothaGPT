@@ -16,11 +16,18 @@ INVENTORY = {
     "artifacts": {"at_rest": "SSE", "key": "KMS:artifacts"},
 }
 
+
 def inventory() -> dict[str, dict[str, str]]:
     return INVENTORY
 
+
 def is_encrypted(service: str) -> bool:
-    return service in INVENTORY and "SSE" in INVENTORY[service]["at_rest"] or "TLS" in INVENTORY[service]["at_rest"]
+    return (
+        service in INVENTORY
+        and "SSE" in INVENTORY[service]["at_rest"]
+        or "TLS" in INVENTORY[service]["at_rest"]
+    )
+
 
 def envelope_encrypt(plaintext: bytes, key: bytes | None = None) -> tuple[bytes, str]:
     # Stub: real would use KMS; here simple base64 + hash for inventory check
@@ -29,6 +36,7 @@ def envelope_encrypt(plaintext: bytes, key: bytes | None = None) -> tuple[bytes,
     ct = base64.b64encode(plaintext)
     digest = hashlib.sha256(ct + k).hexdigest()[:16]
     return ct, digest
+
 
 def envelope_decrypt(ciphertext: bytes, key: bytes, digest: str) -> bytes:
     # Verify

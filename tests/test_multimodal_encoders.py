@@ -18,7 +18,9 @@ def test_vision_encoder_and_projector_shapes():
     assert projected.shape == (2, 5, 24)
 
 
-@pytest.mark.parametrize("images", [torch.randn(3, 16, 16), torch.ones(2, 3, 16, 16, dtype=torch.uint8)])
+@pytest.mark.parametrize(
+    "images", [torch.randn(3, 16, 16), torch.ones(2, 3, 16, 16, dtype=torch.uint8)]
+)
 def test_vision_encoder_input_types(images):
     encoder = VisionEncoder(hidden_size=16, mm_hidden=8, patch_size=4, image_size=16)
     if images.is_floating_point():
@@ -93,7 +95,10 @@ def test_document_encoder_includes_layout_pages_and_projects():
         ({"input_ids": torch.tensor([[0, 32]])}, ValueError, "vocabulary"),
         ({"input_ids": torch.tensor([[1, 2]]), "boxes": torch.rand(1, 2, 3)}, ValueError, "boxes"),
         (
-            {"input_ids": torch.tensor([[1, 2]]), "boxes": torch.tensor([[[0.0, 0.0, 2.0, 1.0], [0.0, 0.0, 1.0, 1.0]]])},
+            {
+                "input_ids": torch.tensor([[1, 2]]),
+                "boxes": torch.tensor([[[0.0, 0.0, 2.0, 1.0], [0.0, 0.0, 1.0, 1.0]]]),
+            },
             ValueError,
             "normalized",
         ),

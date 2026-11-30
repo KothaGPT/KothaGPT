@@ -40,9 +40,7 @@ class Router(nn.Module):
     def route(self, hidden_states: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Return flattened-token expert indices and differentiable top-k weights."""
         if hidden_states.ndim < 2 or hidden_states.shape[-1] != self.hidden_size:
-            raise ValueError(
-                f"expected hidden states with final dimension {self.hidden_size}"
-            )
+            raise ValueError(f"expected hidden states with final dimension {self.hidden_size}")
         tokens = hidden_states.reshape(-1, self.hidden_size)
         if tokens.shape[0] == 0:
             raise ValueError("cannot route an empty token batch")

@@ -18,6 +18,7 @@ from .retriever import LexicalRetriever
 try:
     from data.pipeline.normalize import normalize_text as _normalize  # reuse Phase-B
 except Exception:  # noqa: BLE001 — fallback if pipeline not importable in minimal env
+
     def _normalize(text: str) -> str:  # type: ignore
         return text
 
@@ -42,7 +43,9 @@ class IngestPipeline:
     def _digest(self, text: str) -> str:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
-    def ingest_text(self, text: str, *, source: str, document_id: str | None = None, license: str | None = None) -> DocumentRecord:
+    def ingest_text(
+        self, text: str, *, source: str, document_id: str | None = None, license: str | None = None
+    ) -> DocumentRecord:
         normalized = _normalize(text)
         digest = self._digest(normalized)
         if digest in self._by_digest:
@@ -55,12 +58,24 @@ class IngestPipeline:
             if not chunks:
                 raise ValueError("no chunks produced")
             self.retriever.add(chunks)
-            rec = DocumentRecord(document_id=doc_id, source=source, digest=digest, license=license, chunk_ids=[c.chunk_id for c in chunks])
+            rec = DocumentRecord(
+                document_id=doc_id,
+                source=source,
+                digest=digest,
+                license=license,
+                chunk_ids=[c.chunk_id for c in chunks],
+            )
             self._docs[doc_id] = rec
             self._by_digest[digest] = doc_id
             return rec
         except Exception as e:  # noqa: BLE001 — record failure and continue
-            rec = DocumentRecord(document_id=doc_id, source=source, digest=digest, status=f"failed: {e}", license=license)
+            rec = DocumentRecord(
+                document_id=doc_id,
+                source=source,
+                digest=digest,
+                status=f"failed: {e}",
+                license=license,
+            )
             self._docs[doc_id] = rec
             return rec
 
@@ -71,7 +86,9 @@ class IngestPipeline:
         doc_id = hashlib.sha256(str(p.resolve()).encode()).hexdigest()[:16]
         return self.ingest_text(text, source=str(p), document_id=f"doc_{doc_id}", license=license)
 
-    def ingest_path(self, path: str | Path, *, pattern: str = "**/*", license: str | None = None) -> list[DocumentRecord]:
+    def ingest_path(
+        self, path: str | Path, *, pattern: str = "**/*", license: str | None = None
+    ) -> list[DocumentRecord]:
         p = Path(path)
         if p.is_file():
             return [self.ingest_file(p, license=license)]

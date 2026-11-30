@@ -105,9 +105,7 @@ def evaluate_gate(
         else:
             regressed = delta < min_delta
         if regressed:
-            failures.append(
-                f"{label}: regression {delta:+.4f} (min allowed {min_delta:+.4f})"
-            )
+            failures.append(f"{label}: regression {delta:+.4f} (min allowed {min_delta:+.4f})")
 
     for label, (group, metric, min_delta) in warn.items():
         cand = _get_metric(candidate_summary, group, metric)
@@ -116,9 +114,7 @@ def evaluate_gate(
             continue
         delta = cand - base
         if delta < min_delta:
-            warnings.append(
-                f"{label}: regression {delta:+.4f} (warn threshold {min_delta:+.4f})"
-            )
+            warnings.append(f"{label}: regression {delta:+.4f} (warn threshold {min_delta:+.4f})")
 
     return {
         "passed": not failures,
@@ -158,9 +154,7 @@ def load_results(paths: list[str | Path]) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Release-grade benchmark gate (KGPT-004)."
-    )
+    parser = argparse.ArgumentParser(description="Release-grade benchmark gate (KGPT-004).")
     parser.add_argument(
         "--candidate",
         nargs="+",

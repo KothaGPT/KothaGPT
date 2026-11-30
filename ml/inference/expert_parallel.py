@@ -44,9 +44,7 @@ class ExpertParallelBatcher:
         if active is None:
             raise ValueError("a router is required to batch by expert")
         if hidden.ndim < 2 or hidden.shape[-1] != active.hidden_size:
-            raise ValueError(
-                f"expected hidden states with final dimension {active.hidden_size}"
-            )
+            raise ValueError(f"expected hidden states with final dimension {active.hidden_size}")
         tokens = hidden.reshape(-1, active.hidden_size)
         if tokens.shape[0] == 0:
             raise ValueError("cannot batch an empty token batch")

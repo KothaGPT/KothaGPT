@@ -63,7 +63,9 @@ def test_model_router_uses_config_file_task_class_tiers():
 
 def test_model_router_returns_route_decision_with_confidence():
     router = ModelRouter()
-    decision = router.route(ComplexitySignal(prompt_length=10, expected_tokens=10, task_class=TaskClass.REASONING))
+    decision = router.route(
+        ComplexitySignal(prompt_length=10, expected_tokens=10, task_class=TaskClass.REASONING)
+    )
     assert isinstance(decision, RouteDecision)
     assert 0.0 <= decision.confidence <= 1.0
 

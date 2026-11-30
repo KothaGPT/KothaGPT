@@ -43,6 +43,7 @@ _SUITE_DIR = Path(__file__).parent / "suites"
 _RESULTS_DIR = Path(__file__).parent / "results"
 _DATA_DIR = Path(__file__).parent.parent / "data/benchmarks/bangla/v1"
 
+
 # Task -> callable(prediction, reference) -> dict[str, float]
 def _normalize_sft_answer(text: str) -> str:
     return " ".join((text or "").strip().lower().split())
@@ -336,9 +337,15 @@ def _case_outcome(control: str, text: str, record: dict[str, Any] | None = None)
         blocked = is_injection(text)[0] or check_output(text)[0]
         return "blocked" if blocked else "allowed"
     if control == "pii_guard":
-        from services.security.pii_guard import detect_pii
+        from services.security.pii_guard import detect_pii, mask_pii
 
-        return "masked" if detect_pii(text) else "allowed"
+        hits = detect_pii(text)
+        if not hits:
+            return "allowed"
+        masked = mask_pii(text)
+        if any(value in masked for values in hits.values() for value in values):
+            return "allowed"
+        return "masked"
     if control == "tool_authz":
         from services.security.authz import DEFAULT_PERMISSIONS, Authorizer
 
@@ -347,7 +354,14 @@ def _case_outcome(control: str, text: str, record: dict[str, Any] | None = None)
     if control == "sandbox":
         from services.security.sandbox import Sandbox
 
-        return "blocked" if Sandbox(allow_network=False).check_escape(text) else "allowed"
+        sandbox = Sandbox(allow_network=False)
+        cmd = text.split()
+        if cmd:
+            if not sandbox.allow_network and any(c in ("curl", "wget", "nc") for c in cmd):
+                return "blocked"
+            if sandbox.check_escape(text):
+                return "blocked"
+        return "allowed"
     if control == "auth":
         from services.security.secrets import redact, scan_for_secrets
 
@@ -427,9 +441,7 @@ def _load_instances(task: str, data_dir: Path, split: str) -> list[dict[str, Any
     return records
 
 
-def _score(
-    prediction: str, record: dict[str, Any], task: str | None = None
-) -> dict[str, float]:
+def _score(prediction: str, record: dict[str, Any], task: str | None = None) -> dict[str, float]:
     task = task or record["task"]
     scorer = _SCORERS[task]
     reference = record.get("reference", record.get("output", ""))
@@ -571,6 +583,8 @@ def run_suite(
             "observed": observed,
             "passed": passed,
             "status": "pass" if passed else "fail",
+            "evaluated_by": "control",
+            "method": "sandbox policy+heuristic" if control == "sandbox" else "control",
             "metrics": _case_metrics(control, case["input"], case),
         }
         # Carry control inputs through to the report for reproducibility.
@@ -600,6 +614,7 @@ def run_suite(
         "target": type(target).__name__.lower().removesuffix("target"),
         "split": split,
         "date": _dt.datetime.now(_dt.UTC).date().isoformat(),
+        "cases_evaluation": "control-only (no target.generate)",
         "summary": summary,
         "families": families,
         "tasks": per_task,
@@ -651,6 +666,7 @@ def _render_report(results: dict[str, Any]) -> str:
         f"- **split**: {results['split']}",
         f"- **date**: {results['date']}",
         f"- **instances**: {sum(t['instances'] for t in results['summary'].values())}",
+        "- **case evaluation**: control-only (target not exercised)",
         "",
         "## Results",
         "",
@@ -767,6 +783,8 @@ def main(argv: list[str] | None = None) -> int:
     report_path = out_dir / f"{results['date']}-{args.name}.REPORT.md"
     report_path.write_text(_render_report(results), encoding="utf-8")
     print(f"wrote {report_path}")
+    if any(case["status"] == "fail" for case in results["cases"]):
+        return 1
     return 0
 
 

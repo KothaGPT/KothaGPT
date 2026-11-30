@@ -40,7 +40,9 @@ def _iter_jsonl(path: Path) -> Iterator[dict[str, Any]]:
             try:
                 yield normalize_instruction_record(record)
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"{path}:{line_number}: invalid instruction record: {exc}") from exc
+                raise ValueError(
+                    f"{path}:{line_number}: invalid instruction record: {exc}"
+                ) from exc
 
 
 def _record_text(record: dict[str, Any]) -> str:
@@ -177,8 +179,7 @@ def run_instruction_pipeline(
         "provenance": len(provenance_rejected),
         "license": len(accepted) - len(license_filtered),
         "safety": len(license_filtered) - len(filtered),
-        "exact_or_near_duplicate": dedup_counts["removed_exact"]
-        + dedup_counts["removed_near"],
+        "exact_or_near_duplicate": dedup_counts["removed_exact"] + dedup_counts["removed_near"],
         "quality": len(deduped) - len(scored),
     }
     if not split_records:

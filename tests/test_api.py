@@ -232,7 +232,9 @@ def test_model_registry_reports_runtime_statuses():
     assert response.status_code == 200
     payload = response.json()
     assert payload["object"] == "list"
-    assert any(item["id"] == "kothagpt" and item.get("status") == "ready" for item in payload["data"])
+    assert any(
+        item["id"] == "kothagpt" and item.get("status") == "ready" for item in payload["data"]
+    )
     assert backend_factory.create("mock").list_models()[0].status == "ready"
 
 

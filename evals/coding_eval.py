@@ -89,7 +89,9 @@ def score_prediction(prediction: str, record: dict[str, Any]) -> dict[str, float
             timeout_sec=exec_block.get("timeout_sec", 10),
         )
         actual = (result.stdout or "").strip()
-        scores["execution_pass"] = 1.0 if result.success and actual == (expected or "").strip() else 0.0
+        scores["execution_pass"] = (
+            1.0 if result.success and actual == (expected or "").strip() else 0.0
+        )
     return scores
 
 
@@ -149,7 +151,9 @@ def evaluate_coding_records(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--records", required=True, help="coding benchmark JSONL")
-    parser.add_argument("--predictions", required=True, help="predictions JSONL (record_id + prediction)")
+    parser.add_argument(
+        "--predictions", required=True, help="predictions JSONL (record_id + prediction)"
+    )
     parser.add_argument("--out", help="write JSON report to this path")
     args = parser.parse_args(argv)
 

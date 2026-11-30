@@ -14,7 +14,9 @@ class RewardModel(nn.Module):
         self.base = base
         self.head = nn.Linear(base.config.hidden_size, 1)
 
-    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor | None = None) -> torch.Tensor:
+    def forward(
+        self, input_ids: torch.Tensor, attention_mask: torch.Tensor | None = None
+    ) -> torch.Tensor:
         # Use base model's last hidden state (mean pool)
         out = self.base(input_ids, output_hidden_states=True)
         # base returns dict with hidden_states or logits; fallback to logits mean

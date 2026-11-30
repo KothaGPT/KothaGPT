@@ -120,9 +120,7 @@ class BackendFactory:
     def register(self, name: str, backend: type[Backend]) -> None:
         normalized = normalize_backend_name(name)
         if not isinstance(backend, type) or not issubclass(backend, Backend):
-            raise TypeError(
-                f"Backend registration for {normalized!r} must be a Backend subclass"
-            )
+            raise TypeError(f"Backend registration for {normalized!r} must be a Backend subclass")
         self._registered[normalized] = backend
 
     def create(self, name: str | None = None) -> Backend:
@@ -147,5 +145,7 @@ class BackendFactory:
             )
         normalized = normalize_backend_name(name)
         if normalized not in self._registered:
-            raise ValueError(f"Unknown backend {normalized!r}; registered: {sorted(self._registered)}")
+            raise ValueError(
+                f"Unknown backend {normalized!r}; registered: {sorted(self._registered)}"
+            )
         return {normalized: self._registered[normalized].capabilities.as_dict()}

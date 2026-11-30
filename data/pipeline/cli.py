@@ -199,9 +199,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sources_list.add_argument("--registry", default=None)
     sources_check = sources_sub.add_parser("check", help="Check whether sources are allowed.")
     sources_check.add_argument("--registry", default=None)
-    sources_check.add_argument(
-        "sources", nargs="*", help="source names to check"
-    )
+    sources_check.add_argument("sources", nargs="*", help="source names to check")
     sources_add = sources_sub.add_parser("add", help="Register a new source.")
     sources_add.add_argument("--registry", default="data/processed/registry.json")
     sources_add.add_argument("--name", required=True)
@@ -429,8 +427,7 @@ def _cmd_sources(args: argparse.Namespace) -> int:
             ok, reason = reg.is_allowed(src.name)
             status = "ALLOWED" if ok else f"BLOCKED ({reason})"
             print(
-                f"  {src.name:<24} license={src.license:<16} "
-                f"training={src.allow_training} {status}"
+                f"  {src.name:<24} license={src.license:<16} training={src.allow_training} {status}"
             )
         return 0
 

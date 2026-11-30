@@ -164,7 +164,9 @@ class CodeExecutionTool:
             "required": ["code"],
         }
 
-    def execute(self, code: str, language: str = "python", timeout_sec: int | None = None) -> CodeResult:
+    def execute(
+        self, code: str, language: str = "python", timeout_sec: int | None = None
+    ) -> CodeResult:
         return run_code(
             code,
             language=language,

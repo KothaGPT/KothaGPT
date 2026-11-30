@@ -40,9 +40,7 @@ class EngineBackend(MockBackend):
         self._engine: Any | None = None
         self._runtime_error: Exception | None = None
         self._runtime_status = RuntimeStatus.NOT_CONFIGURED
-        self._runtime_notes = (
-            "Production inference requires an existing checkpoint and tokenizer; no model was loaded."
-        )
+        self._runtime_notes = "Production inference requires an existing checkpoint and tokenizer; no model was loaded."
 
         config = RuntimeConfig.from_env()
         model_value = checkpoint or config.checkpoint_path
@@ -53,7 +51,9 @@ class EngineBackend(MockBackend):
             return
         if not self._is_checkpoint(model_path) or not self._is_tokenizer(tokenizer_cfg):
             self._runtime_status = RuntimeStatus.UNAVAILABLE
-            self._runtime_notes = "Configured checkpoint or tokenizer artifact is missing or invalid."
+            self._runtime_notes = (
+                "Configured checkpoint or tokenizer artifact is missing or invalid."
+            )
             return
 
         try:
@@ -65,11 +65,15 @@ class EngineBackend(MockBackend):
         except Exception as exc:
             self._runtime_error = exc
             self._runtime_status = RuntimeStatus.UNAVAILABLE
-            self._runtime_notes = "Configured model artifacts could not be loaded; inference is unavailable."
+            self._runtime_notes = (
+                "Configured model artifacts could not be loaded; inference is unavailable."
+            )
             logger.exception("Could not load the configured production model runtime")
         else:
             self._runtime_status = RuntimeStatus.READY
-            self._runtime_notes = "Production inference engine loaded from configured model artifacts."
+            self._runtime_notes = (
+                "Production inference engine loaded from configured model artifacts."
+            )
 
     def _load_engine(
         self,
@@ -124,11 +128,15 @@ class EngineBackend(MockBackend):
             raise BackendUnavailableError("The production model returned an empty response.")
         except BackendUnavailableError:
             self._runtime_status = RuntimeStatus.DEGRADED
-            self._runtime_notes = "Production inference failed; mock output is not used as a fallback."
+            self._runtime_notes = (
+                "Production inference failed; mock output is not used as a fallback."
+            )
             raise
         except Exception as exc:
             self._runtime_status = RuntimeStatus.DEGRADED
-            self._runtime_notes = "Production inference failed; mock output is not used as a fallback."
+            self._runtime_notes = (
+                "Production inference failed; mock output is not used as a fallback."
+            )
             logger.exception("Production model generation failed")
             raise BackendUnavailableError(self._runtime_notes) from exc
 

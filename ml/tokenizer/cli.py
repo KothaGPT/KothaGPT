@@ -44,7 +44,9 @@ def _build_parser() -> argparse.ArgumentParser:
     exp_p = sub.add_parser("experiments", help="Run the BPE/Unigram/WordPiece x vocab matrix.")
     exp_p.add_argument("--corpus", required=True)
     exp_p.add_argument("--out", default="ml/tokenizer/artifacts")
-    exp_p.add_argument("--algorithms", default="bpe,unigram,wordpiece", help="comma-separated algorithms")
+    exp_p.add_argument(
+        "--algorithms", default="bpe,unigram,wordpiece", help="comma-separated algorithms"
+    )
     exp_p.add_argument(
         "--vocab-sizes",
         default=",".join(str(v) for v in DEFAULT_VOCAB_SIZES),

@@ -29,10 +29,21 @@ def main() -> None:
     tok = load_tokenizer(tok_path)
     recs = load_preference_jsonl(args.train)
     model = KothaGPT(cfg.model)
-    metrics = run_dpo(model, recs, tok, device=args.device, max_steps=args.max_steps, batch_size=args.batch_size, max_length=cfg.model.max_position_embeddings)
+    metrics = run_dpo(
+        model,
+        recs,
+        tok,
+        device=args.device,
+        max_steps=args.max_steps,
+        batch_size=args.batch_size,
+        max_length=cfg.model.max_position_embeddings,
+    )
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    (Path(args.out) / "metrics.json").write_text(json.dumps(metrics, indent=2)+"\n", encoding="utf-8")
+    (Path(args.out) / "metrics.json").write_text(
+        json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
+    )
     print(metrics)
+
 
 if __name__ == "__main__":
     main()

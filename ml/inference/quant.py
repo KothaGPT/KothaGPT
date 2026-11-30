@@ -68,9 +68,7 @@ class _QuantizedLinear(nn.Module):
         self.train(source.training)
 
     def _weight(self, dtype: torch.dtype) -> torch.Tensor:
-        return _dequantize_weight(
-            self.qweight, self.scale, self.weight_shape, self.bits, dtype
-        )
+        return _dequantize_weight(self.qweight, self.scale, self.weight_shape, self.bits, dtype)
 
     def forward(self, input: torch.Tensor) -> torch.Tensor:
         return F.linear(input, self._weight(input.dtype), self.bias)
@@ -145,9 +143,7 @@ def _replace_with_quantized(
                 replacement = _QuantizedEmbedding(child, qweight, scale, bits, weight_key)
             setattr(module, name, replacement)
         else:
-            _replace_with_quantized(
-                child, bits, weight_keys, quantized_weights, source_weights
-            )
+            _replace_with_quantized(child, bits, weight_keys, quantized_weights, source_weights)
 
 
 def quantize_model(model: nn.Module, bits: int = 8) -> nn.Module:
@@ -185,17 +181,13 @@ def quantize_model(model: nn.Module, bits: int = 8) -> nn.Module:
     weight_keys: dict[int, int] = {}
     quantized_weights: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
     source_weights: list[nn.Parameter] = []
-    _replace_with_quantized(
-        container, bits, weight_keys, quantized_weights, source_weights
-    )
+    _replace_with_quantized(container, bits, weight_keys, quantized_weights, source_weights)
     result = container.root if is_layer else model
     result._quant_bits = bits  # type: ignore[attr-defined]
     return result
 
 
-def _restore_module(
-    source: _QuantizedModule, tied_weights: dict[int, nn.Parameter]
-) -> nn.Module:
+def _restore_module(source: _QuantizedModule, tied_weights: dict[int, nn.Parameter]) -> nn.Module:
     weight = tied_weights.get(source.weight_key)
     if weight is None:
         value = _dequantize_weight(

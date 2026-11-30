@@ -13,12 +13,19 @@ def _encode_pair(tok, prompt: str, completion: str, max_len: int):
     c_ids = tok.encode(completion + "\n<eos>")
     ids = (p_ids + c_ids)[:max_len]
     prompt_len = min(len(p_ids), len(ids))
-    labels = [-100]*prompt_len + ids[prompt_len:]
+    labels = [-100] * prompt_len + ids[prompt_len:]
     return ids, labels
 
 
 def _logprob_for_batch(
-    model, tokenizer, texts: list[str], completions: list[str], max_len: int, device: str, *, detach: bool = False
+    model,
+    tokenizer,
+    texts: list[str],
+    completions: list[str],
+    max_len: int,
+    device: str,
+    *,
+    detach: bool = False,
 ) -> torch.Tensor:
     """Per-sequence logprob (sum of target-token logprobs, not batch scalar)."""
     pad_id = getattr(tokenizer, "vocab", {}).get("<pad>", 3)
@@ -84,11 +91,19 @@ def run_dpo(
         prompts = [r.prompt for r in batch]
         chosens = [r.chosen for r in batch]
         rejecteds = [r.rejected for r in batch]
-        logp_c = _logprob_for_batch(model, tokenizer, prompts, chosens, max_length, device, detach=False)
-        logp_r = _logprob_for_batch(model, tokenizer, prompts, rejecteds, max_length, device, detach=False)
+        logp_c = _logprob_for_batch(
+            model, tokenizer, prompts, chosens, max_length, device, detach=False
+        )
+        logp_r = _logprob_for_batch(
+            model, tokenizer, prompts, rejecteds, max_length, device, detach=False
+        )
         with torch.no_grad():
-            ref_c = _logprob_for_batch(ref_model, tokenizer, prompts, chosens, max_length, device, detach=True)
-            ref_r = _logprob_for_batch(ref_model, tokenizer, prompts, rejecteds, max_length, device, detach=True)
+            ref_c = _logprob_for_batch(
+                ref_model, tokenizer, prompts, chosens, max_length, device, detach=True
+            )
+            ref_r = _logprob_for_batch(
+                ref_model, tokenizer, prompts, rejecteds, max_length, device, detach=True
+            )
         # Per-pair DPO objective: logsigmoid(beta * ((logp_c - logp_r) - (ref_c - ref_r)))
         per_pair = torch.nn.functional.logsigmoid(beta * ((logp_c - logp_r) - (ref_c - ref_r)))
         dpo_loss = -per_pair.mean()

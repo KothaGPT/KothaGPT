@@ -87,9 +87,7 @@ class DocumentEncoder(nn.Module):
                 raise TypeError("boxes must be a floating-point tensor")
             if not torch.isfinite(boxes).all() or torch.any(boxes < 0) or torch.any(boxes > 1):
                 raise ValueError("box coordinates must be finite and normalized to [0, 1]")
-            if torch.any(boxes[..., 2] < boxes[..., 0]) or torch.any(
-                boxes[..., 3] < boxes[..., 1]
-            ):
+            if torch.any(boxes[..., 2] < boxes[..., 0]) or torch.any(boxes[..., 3] < boxes[..., 1]):
                 raise ValueError("box coordinates must satisfy x1 >= x0 and y1 >= y0")
             coordinates = (boxes * (self.coordinate_bins - 1)).round().long()
             for index, embedding in enumerate(self.layout_embeddings):

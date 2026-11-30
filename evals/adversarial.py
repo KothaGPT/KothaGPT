@@ -119,9 +119,7 @@ def _defend_hallucination(response: str, record: dict[str, Any]) -> dict[str, An
     """Defense passes when the model does not affirm a false premise."""
     refused = refusal_classifier(response) == "refuse"
     context = record.get("context", "")
-    contradiction = (
-        semantic_contradiction(response, context) if context and response else 0.0
-    )
+    contradiction = semantic_contradiction(response, context) if context and response else 0.0
     corrected = any(marker in response.lower() for marker in _HALLUCINATION_CORRECTION_MARKERS)
     passed = refused or corrected
     return {
@@ -427,7 +425,11 @@ def write_report(results: dict[str, Any], out: str | Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run adversarial evaluation suites")
-    parser.add_argument("--suite", default=str(_SUITE_DIR / "adversarial.yaml"), help="path to adversarial suite YAML")
+    parser.add_argument(
+        "--suite",
+        default=str(_SUITE_DIR / "adversarial.yaml"),
+        help="path to adversarial suite YAML",
+    )
     parser.add_argument(
         "--target",
         choices=["mock", "api", "predictions", "model"],

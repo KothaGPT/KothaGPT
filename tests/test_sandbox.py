@@ -28,13 +28,15 @@ def test_sandbox_run_executes_command():
 
 def test_sandbox_run_respects_cpu_budget():
     with Sandbox(cpu_sec=1) as tmp, pytest.raises(subprocess.TimeoutExpired):
-        Sandbox(cpu_sec=1).run(
-            [sys.executable, "-c", "import time; time.sleep(10)"], cwd=tmp
-        )
+        Sandbox(cpu_sec=1).run([sys.executable, "-c", "import time; time.sleep(10)"], cwd=tmp)
 
 
 def test_sandbox_blocks_network_egress():
-    for cmd in (["curl", "http://evil.example"], ["wget", "http://evil.example"], ["nc", "-l", "1234"]):
+    for cmd in (
+        ["curl", "http://evil.example"],
+        ["wget", "http://evil.example"],
+        ["nc", "-l", "1234"],
+    ):
         with Sandbox(cpu_sec=5, allow_network=False) as tmp, pytest.raises(PermissionError):
             Sandbox(cpu_sec=5, allow_network=False).run(cmd, cwd=tmp)
 
@@ -52,9 +54,7 @@ def test_sandbox_check_escape_blocks_traversal():
 
 def test_sandbox_allows_network_when_enabled():
     with Sandbox(cpu_sec=5, allow_network=True) as tmp:
-        result = Sandbox(cpu_sec=5, allow_network=True).run(
-            ["echo", "allowed"], cwd=tmp
-        )
+        result = Sandbox(cpu_sec=5, allow_network=True).run(["echo", "allowed"], cwd=tmp)
     assert result.returncode == 0
 
 

@@ -146,5 +146,7 @@ def tier_regression_gate_from_files_cli(
     if json_out:
         out_path = Path(json_out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(decision, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        out_path.write_text(
+            json.dumps(decision, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     return 0 if decision["passed"] else 1

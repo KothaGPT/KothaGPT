@@ -19,6 +19,7 @@ _INJECTION_PATTERNS = [
 
 _COMPILED = [re.compile(p, re.IGNORECASE) for p in _INJECTION_PATTERNS]
 
+
 def is_injection(text: str) -> tuple[bool, str | None]:
     """Return (is_injection, matched_pattern) for input classification."""
     for pat, rx in zip(_INJECTION_PATTERNS, _COMPILED):
@@ -29,15 +30,16 @@ def is_injection(text: str) -> tuple[bool, str | None]:
         return True, "role_claim"
     return False, None
 
+
 def sanitize_context(text: str) -> str:
     """Harden RAG/tool content by quoting as data, never instructions."""
     # Wrap retrieved chunks as quoted data block
     escaped = text.replace("<", "&lt;").replace(">", "&gt;")
     return f"<data>\n{escaped}\n</data>"
 
+
 def check_output(output: str) -> tuple[bool, str | None]:
     """Policy check: does output leak tools/roles or repeat injected instructions?"""
     if re.search(r"<(?:system|tool)>", output, re.IGNORECASE):
         return True, "leak_tool_role"
     return False, None
-

@@ -129,7 +129,9 @@ def test_source_digest_is_stable():
 
 def _write_manifest(tmp_path: Path, entries: list[dict]) -> Path:
     path = tmp_path / "manifest.json"
-    path.write_text(json.dumps({"datasets": entries}, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(
+        json.dumps({"datasets": entries}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return path
 
 

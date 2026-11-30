@@ -3,13 +3,14 @@ from __future__ import annotations
 import torch
 import torch.nn.functional as F
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 
 from ml.models.config import ModelConfig
 
 
 def rotate_half(x: torch.Tensor) -> torch.Tensor:
     x1 = x[..., : x.shape[-1] // 2]
-    x2 = x[..., x.shape[-1] // 2:]
+    x2 = x[..., x.shape[-1] // 2 :]
     return torch.cat((-x2, x1), dim=-1)
 
 
@@ -32,10 +33,11 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(hidden_size))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        input_dtype = x.dtype
         x = x.to(torch.float32)
         variance = x.pow(2).mean(-1, keepdim=True)
         x = x * torch.rsqrt(variance + self.eps)
-        return (self.weight * x).to(x.dtype)
+        return (self.weight * x).to(input_dtype)
 
 
 class RotaryEmbedding(nn.Module):
@@ -47,13 +49,15 @@ class RotaryEmbedding(nn.Module):
         theta: float | None = None,
         scaling: str | None = None,
         scaling_factor: float = 1.0,
+        rope_scaling: str | None = None,
+        rope_scaling_factor: float = 1.0,
     ):
         super().__init__()
         self.dim = dim
         self.max_position_embeddings = max_position_embeddings
         self.base = base if theta is None else theta
-        self.scaling = scaling
-        self.scaling_factor = scaling_factor
+        self.scaling = scaling if scaling is not None else rope_scaling
+        self.scaling_factor = scaling_factor if scaling is not None else rope_scaling_factor
         self.inv_freq = self._compute_inv_freq()
         self._build_cache(max_position_embeddings)
 
@@ -100,7 +104,7 @@ class Attention(nn.Module):
         self.config = config
         self.num_heads = config.num_heads
         self.head_dim = config.hidden_size // config.num_heads
-        self.scale = self.head_dim ** -0.5
+        self.scale = self.head_dim**-0.5
 
         self.q_proj = nn.Linear(config.hidden_size, config.hidden_size)
         self.k_proj = nn.Linear(config.hidden_size, config.hidden_size)
@@ -178,9 +182,7 @@ class KothaGPT(nn.Module):
         self.gradient_checkpointing = gradient_checkpointing
 
         self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
-        self.layers = nn.ModuleList(
-            [TransformerBlock(config) for _ in range(config.num_layers)]
-        )
+        self.layers = nn.ModuleList([TransformerBlock(config) for _ in range(config.num_layers)])
         self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
 
@@ -203,7 +205,7 @@ class KothaGPT(nn.Module):
 
         for layer in self.layers:
             if self.gradient_checkpointing and self.training:
-                hidden = torch.utils.checkpoint.checkpoint(layer, hidden, cos, sin)
+                hidden = checkpoint(layer, hidden, cos, sin, use_reentrant=False)
             else:
                 hidden = layer(hidden, cos, sin)
 
@@ -246,9 +248,7 @@ class KothaGPT(nn.Module):
     def num_parameters(self, non_embedding: bool = False) -> int:
         if non_embedding:
             return sum(
-                p.numel()
-                for name, p in self.named_parameters()
-                if "embed_tokens" not in name
+                p.numel() for name, p in self.named_parameters() if "embed_tokens" not in name
             )
         return sum(p.numel() for p in self.parameters())
 

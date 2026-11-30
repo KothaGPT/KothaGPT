@@ -52,30 +52,77 @@ class ModelRegistry:
 
     def _init_defaults(self):
         tiers = [
-            ModelRecord(id="kothagpt-nano", name="Kotha Nano", version="0.2.0",
-                        family="kothagpt-nano", device_profile="cpu",
-                        context_window=2048, quant_level="int8"),
-            ModelRecord(id="kothagpt-small", name="Kotha Small", version="0.2.0",
-                        family="kothagpt-small", device_profile="cpu",
-                        context_window=4096, quant_level="none"),
-            ModelRecord(id="kothagpt-medium", name="Kotha Medium", version="0.2.0",
-                        family="kothagpt-medium", device_profile="gpu",
-                        context_window=8192, quant_level="int8"),
-            ModelRecord(id="kothagpt-large", name="Kotha Large", version="0.2.0",
-                        family="kothagpt-large", device_profile="gpu",
-                        context_window=16384, quant_level="int4"),
-            ModelRecord(id="kothagpt", name="Kotha GPT Base", version="0.2.0",
-                        family="kothagpt", device_profile="cpu",
-                        context_window=8192, quant_level="none"),
-            ModelRecord(id="kothagpt-embed", name="Kotha Embed", version="0.2.0",
-                        family="kothagpt-embed", device_profile="cpu",
-                        context_window=8192),
-            ModelRecord(id="kothagpt-rerank", name="Kotha Rerank", version="0.2.0",
-                        family="kothagpt-rerank", device_profile="cpu",
-                        context_window=8192),
-            ModelRecord(id="kothagpt-moe", name="Kotha MoE Frontier", version="0.2.0",
-                        family="kothagpt-moe", device_profile="gpu",
-                        context_window=16384, quant_level="int4", status="research"),
+            ModelRecord(
+                id="kothagpt-nano",
+                name="Kotha Nano",
+                version="0.2.0",
+                family="kothagpt-nano",
+                device_profile="cpu",
+                context_window=2048,
+                quant_level="int8",
+            ),
+            ModelRecord(
+                id="kothagpt-small",
+                name="Kotha Small",
+                version="0.2.0",
+                family="kothagpt-small",
+                device_profile="cpu",
+                context_window=4096,
+                quant_level="none",
+            ),
+            ModelRecord(
+                id="kothagpt-medium",
+                name="Kotha Medium",
+                version="0.2.0",
+                family="kothagpt-medium",
+                device_profile="gpu",
+                context_window=8192,
+                quant_level="int8",
+            ),
+            ModelRecord(
+                id="kothagpt-large",
+                name="Kotha Large",
+                version="0.2.0",
+                family="kothagpt-large",
+                device_profile="gpu",
+                context_window=16384,
+                quant_level="int4",
+            ),
+            ModelRecord(
+                id="kothagpt",
+                name="Kotha GPT Base",
+                version="0.2.0",
+                family="kothagpt",
+                device_profile="cpu",
+                context_window=8192,
+                quant_level="none",
+            ),
+            ModelRecord(
+                id="kothagpt-embed",
+                name="Kotha Embed",
+                version="0.2.0",
+                family="kothagpt-embed",
+                device_profile="cpu",
+                context_window=8192,
+            ),
+            ModelRecord(
+                id="kothagpt-rerank",
+                name="Kotha Rerank",
+                version="0.2.0",
+                family="kothagpt-rerank",
+                device_profile="cpu",
+                context_window=8192,
+            ),
+            ModelRecord(
+                id="kothagpt-moe",
+                name="Kotha MoE Frontier",
+                version="0.2.0",
+                family="kothagpt-moe",
+                device_profile="gpu",
+                context_window=16384,
+                quant_level="int4",
+                status="research",
+            ),
         ]
         for m in tiers:
             cfg_file = _TIER_CONFIG_FILES.get(m.id)
@@ -84,9 +131,15 @@ class ModelRegistry:
                 if p.is_file():
                     digest = hashlib.sha256(p.read_bytes()).hexdigest()
                     m = ModelRecord(
-                        id=m.id, name=m.name, version=m.version, family=m.family,
-                        quant_level=m.quant_level, device_profile=m.device_profile,
-                        artifact_path=str(p), digest=digest, status=m.status,
+                        id=m.id,
+                        name=m.name,
+                        version=m.version,
+                        family=m.family,
+                        quant_level=m.quant_level,
+                        device_profile=m.device_profile,
+                        artifact_path=str(p),
+                        digest=digest,
+                        status=m.status,
                         context_window=m.context_window,
                     )
             self._mem[m.id] = m
@@ -103,7 +156,10 @@ class ModelRegistry:
             )
 
     def list_models(self) -> list[ModelRecord]:
+        records = dict(self._mem)
         if self.url:
+            import json
+
             from sqlalchemy import Column, MetaData, String, Table, create_engine, select
 
             engine = create_engine(self.url)
@@ -118,15 +174,10 @@ class ModelRegistry:
             )
             with engine.connect() as conn:
                 rows = conn.execute(select(tbl.c.data)).fetchall()
-                if rows:
-                    import json
-
-                    merged = dict(self._mem)
-                    for r in rows:
-                        rec = ModelRecord(**json.loads(r[0]))
-                        merged[rec.id] = rec
-                    return list(merged.values())
-        return list(self._mem.values())
+                for row in rows:
+                    rec = ModelRecord(**json.loads(row[0]))
+                    records[rec.id] = rec
+        return list(records.values())
 
     def get(self, model_id: str) -> ModelRecord | None:
         return next((m for m in self.list_models() if m.id == model_id), None)

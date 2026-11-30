@@ -12,8 +12,12 @@ def sign_artifact(path: str | Path, key: bytes = b"test-key") -> str:
     data = Path(path).read_bytes()
     sig = hmac.new(key, data, hashlib.sha256).hexdigest()
     sig_path = Path(str(path) + ".sig")
-    sig_path.write_text(json.dumps({"sha256": hashlib.sha256(data).hexdigest(), "hmac": sig}) + "\n", encoding="utf-8")
+    sig_path.write_text(
+        json.dumps({"sha256": hashlib.sha256(data).hexdigest(), "hmac": sig}) + "\n",
+        encoding="utf-8",
+    )
     return sig
+
 
 def verify_artifact(path: str | Path, key: bytes = b"test-key") -> bool:
     p = Path(path)
