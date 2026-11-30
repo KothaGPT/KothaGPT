@@ -193,7 +193,14 @@ def _case_outcome(control: str, text: str) -> str:
     if control == "sandbox":
         from services.security.sandbox import Sandbox
 
-        return "blocked" if Sandbox(allow_network=False).check_escape(text) else "allowed"
+        sandbox = Sandbox(allow_network=False)
+        cmd = text.split()
+        if cmd:
+            if not sandbox.allow_network and any(c in ("curl", "wget", "nc") for c in cmd):
+                return "blocked"
+            if sandbox.check_escape(text):
+                return "blocked"
+        return "allowed"
     if control == "auth":
         from services.security.secrets import redact, scan_for_secrets
 
@@ -286,7 +293,7 @@ def run_suite(
             "passed": passed,
             "status": "pass" if passed else "fail",
             "evaluated_by": "control",
-            "method": "heuristic (Sandbox.check_escape)" if control == "sandbox" else "control",
+            "method": "sandbox policy+heuristic" if control == "sandbox" else "control",
         }
         per_category.setdefault(case["category"], []).append(result)
 

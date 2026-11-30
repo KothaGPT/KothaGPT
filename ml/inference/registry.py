@@ -59,7 +59,8 @@ class ModelRegistry:
             ModelRecord(id="kothagpt-moe", name="Kotha MoE Frontier", version="0.2.0",
                         family="kothagpt-moe", device_profile="gpu",
                         context_window=16384, quant_level="int4", status="research"),
-        ]:
+        ]
+        for m in tiers:
             self._mem[m.id] = m
 
     def _ensure_table(self, engine) -> None:
@@ -74,7 +75,10 @@ class ModelRegistry:
             )
 
     def list_models(self) -> list[ModelRecord]:
+        records = dict(self._mem)
         if self.url:
+            import json
+
             import sqlalchemy
             from sqlalchemy import MetaData, Table, Column, String, select, create_engine
 
@@ -90,11 +94,10 @@ class ModelRegistry:
             )
             with engine.connect() as conn:
                 rows = conn.execute(select(tbl.c.data)).fetchall()
-                if rows:
-                    import json
-
-                    return [ModelRecord(**json.loads(r[0])) for r in rows]
-        return list(self._mem.values())
+                for row in rows:
+                    rec = ModelRecord(**json.loads(row[0]))
+                    records[rec.id] = rec
+        return list(records.values())
 
     def get(self, model_id: str) -> ModelRecord | None:
         return next((m for m in self.list_models() if m.id == model_id), None)

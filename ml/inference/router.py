@@ -74,6 +74,10 @@ class ModelRouter:
         """Return escalation chain for a given tier."""
         return self._escalation_chain.get(current_tier, [])
 
-    def should_escalate(self, current_tier: str, quality_floor: float) -> bool:
-        """Determine if current tier meets the quality floor."""
-        return False
+    def should_escalate(
+        self, current_tier: str, quality_floor: float, measured_quality: float | None = None
+    ) -> bool:
+        """Determine if current tier fails to meet the quality floor."""
+        if measured_quality is None:
+            return False
+        return measured_quality < quality_floor

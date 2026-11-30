@@ -45,16 +45,30 @@ class RMSNorm(nn.Module):
 
 
 class RotaryEmbedding(nn.Module):
-    def __init__(self, dim: int, max_position_embeddings: int = 4096, base: float = 10000.0):
+    def __init__(
+        self,
+        dim: int,
+        max_position_embeddings: int = 4096,
+        base: float = 10000.0,
+        rope_scaling: str | None = None,
+        rope_scaling_factor: float = 1.0,
+    ):
         super().__init__()
         self.dim = dim
         self.max_position_embeddings = max_position_embeddings
         self.base = base
-        inv_freq = 1.0 / (base ** (torch.arange(0, dim, 2).float() / dim))
+        self.rope_scaling = rope_scaling
+        self.rope_scaling_factor = rope_scaling_factor
+        theta = base
+        if rope_scaling == "ntk" and rope_scaling_factor > 1:
+            theta = base * (rope_scaling_factor ** (dim / (dim - 2)))
+        inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2).float() / dim))
         self.register_buffer("inv_freq", inv_freq, persistent=False)
 
     def forward(self, x: torch.Tensor, seq_len: int, device: str | None = None) -> tuple[torch.Tensor, torch.Tensor]:
         seq = torch.arange(seq_len, device=device or x.device, dtype=self.inv_freq.dtype)
+        if self.rope_scaling == "linear" and self.rope_scaling_factor > 1:
+            seq = seq / self.rope_scaling_factor
         freqs = torch.outer(seq, self.inv_freq)
         emb = torch.cat((freqs, freqs), dim=-1)
         return emb.cos(), emb.sin()
@@ -73,7 +87,11 @@ class Attention(nn.Module):
         self.v_proj = nn.Linear(config.hidden_size, config.hidden_size)
         self.o_proj = nn.Linear(config.hidden_size, config.hidden_size)
         self.rotary_emb = RotaryEmbedding(
-            self.head_dim, config.max_position_embeddings, config.rope_theta
+            self.head_dim,
+            config.max_position_embeddings,
+            config.rope_theta,
+            rope_scaling=config.rope_scaling,
+            rope_scaling_factor=config.rope_scaling_factor,
         )
 
     def forward(
